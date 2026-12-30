@@ -90,6 +90,7 @@ docs/contexto.md                   # documento de contexto do projeto
 docker compose up -d             # sobe o PostgreSQL
 set -a; source .env; set +a   # exporta o .env para o flyway:migrate
 ./mvnw flyway:migrate            # aplica migrações
+scripts/ler-boletim.sh           # mostra os pontos do último HTML salvo (aceita um arquivo)
 scripts/coleta/testar.sh         # testa o coletor de Vitória, offline
 scripts/coleta/instalar.sh       # liga a coleta automática (timer do systemd)
 ```

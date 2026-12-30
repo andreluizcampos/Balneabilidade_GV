@@ -15,8 +15,17 @@
 	<description>Agregador dos boletins de balneabilidade das praias de Vitória e Vila Velha (ES)</description>
 	<properties>
 		<java.version>21</java.version>
+		<jsoup.version>1.24.1</jsoup.version>
+		<!-- Há outra classe com main (LerBoletim); esta é a da aplicação. -->
+		<start-class>io.github.andreluizcampos.balneabilidade.BalneabilidadeApplication</start-class>
 	</properties>
 	<dependencies>
+		<!-- Lê o HTML das prefeituras por seletor CSS, em vez de expressão regular. -->
+		<dependency>
+			<groupId>org.jsoup</groupId>
+			<artifactId>jsoup</artifactId>
+			<version>${jsoup.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-flyway</artifactId>
