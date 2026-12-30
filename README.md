@@ -2,7 +2,9 @@
 
 Agregador de balneabilidade das praias de Vitória e Vila Velha (ES). Coleta os boletins semanais das prefeituras, normaliza num modelo único, guarda o histórico e expõe num mapa.
 
-**Status:** em construção. Só o esqueleto (M0) está pronto; nenhuma coleta ainda.
+**Site:** https://andreluizcampos.github.io/Balneabilidade_GV/
+
+**Status:** versão inicial, só com Vitória. Vila Velha depende de confirmar o formato do boletim.
 
 ## Por que existe
 
@@ -10,12 +12,13 @@ Cada prefeitura publica seu boletim num formato e num dia diferente, e só o da 
 
 ## Funcionalidades da v1
 
-- [ ] Coleta diária dos boletins, com o HTML original arquivado
-- [ ] Parser por cidade, normalizando num modelo único
-- [ ] Histórico imutável por ponto
+- [x] Coleta diária dos boletins, com o original arquivado
+- [x] Parser de Vitória
+- [ ] Parser de Vila Velha
+- [x] Histórico imutável por ponto
 - [ ] API de leitura
-- [ ] Mapa com os pontos, marcando dado vencido
-- [ ] Aviso de chuva recente após a data de coleta
+- [x] Mapa com os pontos, marcando dado vencido
+- [x] Aviso de chuva recente após a data de coleta
 
 Fora da v1: autenticação, notificações, Serra e Guarapari.
 
@@ -23,18 +26,20 @@ Fora da v1: autenticação, notificações, Serra e Guarapari.
 
 Java 21 · Spring Boot · PostgreSQL · Flyway · Jsoup · JUnit 5 · Maven · Docker · Leaflet
 
+## Como funciona
+
+Todo dia, o GitHub Actions coleta o boletim, guarda o original em `coletas/`, gera o `dados.json` com o código Java e publica o mapa no GitHub Pages. Não há servidor nem banco em produção; o Spring Boot e o PostgreSQL do projeto são a base para a API, que ainda não existe.
+
 ## Como rodar
 
-```bash
-cp .env.example .env        # e troque a senha
-docker compose up -d        # PostgreSQL
-set -a; source .env; set +a   # exporta o .env para o flyway:migrate
-./mvnw flyway:migrate       # migrações
-./mvnw spring-boot:run      # aplicação
-./mvnw test                 # testes
-```
+Requer JDK 21 ou mais novo e, para os testes da tela, Node 20 ou mais novo.
 
-Requer JDK 21 ou mais novo e Docker. A aplicação sobe em `http://localhost:8081` (`SERVER_PORT`). As migrações também rodam sozinhas quando ela sobe.
+```bash
+./mvnw test                       # testes do Java
+node --test site/regras.test.mjs  # testes da tela
+scripts/gerar-site.sh             # gera site/dados.json
+python3 -m http.server -d site    # abre em http://localhost:8000
+```
 
 ## Estrutura
 
@@ -45,6 +50,7 @@ dominio/       entidades e regras (vencimento, risco de chuva)
 repositorio/   acesso ao banco
 api/           controllers REST
 agendamento/   tarefa diária
+publicacao/    coleta do dia e geração dos dados do site
 ```
 
 `coleta`, `parser` e `dominio` não dependem de Spring nem de banco.
@@ -53,7 +59,7 @@ agendamento/   tarefa diária
 
 | Cidade | Divulgação | Formato |
 |---|---|---|
-| Vitória | semanal, quintas | HTML |
+| Vitória | semanal | JSON (dados abertos) |
 | Vila Velha | semanal, sextas | a confirmar |
 | Open-Meteo | contínua | JSON |
 
@@ -61,10 +67,9 @@ Dados de balneabilidade são públicos e pertencem às prefeituras. Classificaç
 
 ## Decisões
 
-- **HTML original arquivado a cada coleta.** Site de prefeitura muda de layout sem avisar; com o bruto guardado, dá para reprocessar.
+- **Original arquivado a cada coleta.** A fonte pode mudar de formato sem avisar; com o bruto guardado, dá para reprocessar.
 - **Testes de parser leem fixtures em `src/test/resources/fixtures/`**, nunca a rede.
 - **Histórico imutável.** Boletim novo gera registros novos; nada é sobrescrito.
-- **Hash do conteúdo** evita gravar boletim repetido.
 - **Na dúvida, `SEM_DADO`.** Nunca inferir classificação.
 - **Aviso de chuva acompanha a classificação oficial, nunca a substitui.**
 - **Uma coleta por dia por cidade**, sem paralelismo, com User-Agent identificado.

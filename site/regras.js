@@ -1,0 +1,49 @@
+// Regras da tela, sem acesso à página, para poderem ser testadas com "node --test".
+
+/** Data de hoje em Vitória, no formato AAAA-MM-DD. */
+export function hojeEmVitoria(agora) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(agora);
+}
+
+/** Relógio atrasado no aparelho não pode "desvencer" o boletim: vale o mais adiantado dos dois. */
+export function agoraConfiavel(relogioDoAparelho, dataDoServidor) {
+  const servidor = Date.parse(dataDoServidor ?? '');
+  return new Date(Number.isNaN(servidor) ? relogioDoAparelho : Math.max(relogioDoAparelho, servidor));
+}
+
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Sem validade legível, trata como vencido. */
+export function estaVencido(validoAte, hoje) {
+  return !DATA.test(validoAte ?? '') || hoje > validoAte;
+}
+
+const CONHECIDAS = ['PROPRIO', 'IMPROPRIO', 'INTERDITADO'];
+
+/** Escolhe entre as duas situações calculadas pelo Java; qualquer surpresa vira SEM_DADO. */
+export function situacaoExibida(ponto, vencido) {
+  const s = vencido ? ponto.vencido : ponto.emDia;
+  return CONHECIDAS.includes(s) && !(vencido && s === 'PROPRIO') ? s : 'SEM_DADO';
+}
+
+/**
+ * Soma a chuva das últimas horas, sem contar o que caiu antes do dia da coleta da água.
+ * horas: ["2026-12-30T18:00", ...] em horário de Vitória; mm: mesma ordem.
+ * Devolve null se faltar dado, para não afirmar que não choveu.
+ */
+export function chuvaAcumulada(horas, mm, coletadoEm) {
+  if (!Array.isArray(horas) || !Array.isArray(mm) || horas.length === 0 || horas.length !== mm.length) return null;
+  let total = 0;
+  for (let i = 0; i < horas.length; i++) {
+    if (coletadoEm && horas[i] < coletadoEm) continue;
+    if (typeof mm[i] !== 'number') return null;
+    total += mm[i];
+  }
+  return total;
+}
+
+export function dataBr(iso) {
+  return DATA.test(iso ?? '') ? iso.split('-').reverse().join('/') : 'não informada';
+}
