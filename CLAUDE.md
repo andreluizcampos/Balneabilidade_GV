@@ -1,0 +1,234 @@
+# CLAUDE.md — Balneabilidade GV
+
+Diretriz do projeto para o agente. O plano de execução por módulos está em `docs/plano-de-acao.md`.
+
+---
+
+## 1. O que é este projeto
+
+**Nome do projeto: Balneabilidade GV.**
+
+Site que reúne a situação de banho das praias de Vitória e Vila Velha num lugar só, mostra quando o dado está vencido e guarda o histórico que as prefeituras não guardam.
+
+O contexto completo (fontes, diferencial, riscos) está em `docs/contexto.md`. Leia antes de propor mudanças de escopo.
+
+**Quem constrói:** André, estudante de Ciência da Computação no 4º período e técnico em Meio Ambiente. Sabe C e estruturas de dados, tem base matemática forte, e está aprendendo Java, Spring Boot, SQL aplicado, Docker e deploy neste projeto.
+
+---
+
+## 2. Modo de trabalho: MISTO
+
+Este projeto é construído em modo misto. **O agente pode escrever código, inclusive partes grandes, quando o André pedir.** Aprender é objetivo dele, não uma regra que limita o agente.
+
+A demanda do André define o modo de cada tarefa. Não há modo padrão implícito: na dúvida, pergunte em uma linha qual ele quer.
+
+### Modo "vibe"
+
+- Implemente a tarefa inteira, sem pedir ok a cada passo.
+- Pergunte só quando a dúvida mudar o resultado.
+- Rode os testes e corrija o que quebrar antes de entregar.
+- Termine com até 5 linhas: o que mudou, como testar, o que ficou pendente.
+- Não cobre aprendizado, não faça perguntas de revisão, não sugira que ele escreva na mão.
+
+### Modo "aprender"
+
+- Mostre um plano curto e espere o ok.
+- Na primeira vez de um conceito, dê dicas e revise o código dele, sem entregar a solução pronta.
+- Uma mudança pequena por vez, explicando o que faz cada campo e cada linha.
+- No fim, até 2 perguntas sobre o código.
+- Se ele pedir a solução direto, entregue sem insistir.
+
+### Modo "revisar"
+
+- Ele escreveu, você critica. Aponte bug, risco e simplificação possível.
+- Não reescreva o arquivo inteiro sem pedir.
+
+### Como ele troca
+
+Escrevendo "vibe", "aprender" ou "revisar". O modo vale até ele trocar de novo. Ele pode trocar no meio de uma tarefa.
+
+---
+
+## 3. Stack e estrutura
+
+| Camada | Tecnologia |
+|---|---|
+| Linguagem | Java 21 |
+| Framework | Spring Boot |
+| Banco | PostgreSQL |
+| Migrações | Flyway |
+| Parser HTML | Jsoup |
+| Testes | JUnit 5 |
+| Build | Maven |
+| Ambiente | Docker e docker compose |
+| Mapa | Leaflet com OpenStreetMap |
+
+Estrutura por camada, com a regra de negócio isolada:
+
+```
+src/main/java/.../
+  coleta/      # busca a página, guarda o HTML bruto
+  parser/      # HTML -> objetos, um parser por cidade
+  dominio/     # entidades e regras (vencimento, risco de chuva)
+  repositorio/ # acesso ao banco
+  api/         # controllers REST
+  agendamento/ # tarefa diária
+src/main/resources/db/migration/   # Flyway
+src/test/resources/fixtures/       # HTML salvo das fontes, para teste
+docs/contexto.md                   # documento de contexto do projeto
+```
+
+**Regra de ouro da arquitetura:** coleta, parser e domínio não conhecem Spring nem banco. Isso mantém o núcleo testável sem subir nada.
+
+---
+
+## 4. Comandos
+
+```bash
+./mvnw test                      # roda os testes
+./mvnw spring-boot:run           # sobe a aplicação
+docker compose up -d             # sobe o PostgreSQL
+set -a; source .env; set +a   # exporta o .env para o flyway:migrate
+./mvnw flyway:migrate            # aplica migrações
+scripts/coleta/testar.sh         # testa o coletor de Vitória, offline
+scripts/coleta/instalar.sh       # liga a coleta automática (timer do systemd)
+```
+
+Mantenha esta seção atualizada quando criar comando novo.
+
+---
+
+## 5. Regras de código
+
+- Regra de negócio em classes de serviço ou no domínio, nunca no controller.
+- Objetos de domínio sem anotação de framework quando der.
+- Nada de `null` como retorno de método público: use `Optional` ou lance exceção.
+- Datas sempre com `LocalDate` ou `Instant`, nunca `String`. Fuso de São Paulo na borda, UTC no banco.
+- Toda mudança de esquema entra como migração Flyway nova. Nunca editar migração já aplicada.
+- Não adicione biblioteca sem explicar o motivo em uma linha.
+- Nomes de classe e método em português quando forem do domínio (`Medicao`, `estaVencido`), em inglês quando forem técnicos (`JsoupParser`, `HttpClient`). Consistência importa mais que a escolha.
+
+---
+
+## 6. Regras de coleta
+
+Estamos raspando sites de prefeitura. Isso exige cuidado.
+
+- **No máximo uma coleta por dia por cidade.** Sem paralelismo entre páginas da mesma prefeitura.
+- User-Agent honesto, identificando o projeto e um e-mail de contato.
+- Respeite `robots.txt`.
+- Timeout curto e retry com espera crescente, no máximo 3 tentativas.
+- **Guarde sempre o HTML original** em `ColetaBruta`, junto com a data da captura, antes de tentar parsear. Quando o parser quebrar ou melhorar, reprocessa-se o passado.
+- Calcule hash do conteúdo. Se o hash for igual ao da última coleta, não crie boletim novo.
+- Se a fonte estiver fora do ar, **não apague nem invalide o último dado bom**. Registre a falha e siga.
+- Se o parser achar menos pontos do que o esperado para aquela cidade, trate como falha, não como "os pontos sumiram".
+
+### Testes de parser
+
+Testes de parser leem **fixtures salvas em arquivo**, nunca a internet. Teste que depende de site de prefeitura no ar é teste que falha sozinho. Ao encontrar um layout novo, salve o HTML em `src/test/resources/fixtures/` com a data no nome e escreva o teste antes de ajustar o parser.
+
+---
+
+## 7. Fontes conhecidas
+
+### Vitória — verificada em 29/12/2026
+
+- `vitoria.es.gov.br/balneabilidade.php`
+- HTML em texto puro, parseável com Jsoup.
+- 24 pontos, cada um com código (`01A`, `02`, `02A`...), situação, praia, bairro e descrição.
+- Link de mapa por ponto no formato `/mapa.php?tipo=3&geo=NNN&layer=6`. O `geo` é identificador estável: **use como chave externa do ponto**.
+- Validade no topo: "Resultados válidos até DD/MM/AAAA".
+- Situações: `Próprio`, `Impróprio`, `Interditado`.
+- Laudos e série histórica em `sistemas.vitoria.es.gov.br/docOficial/?atalho=DocsSemmam`, ainda não explorado.
+- Divulgação semanal, às quintas.
+
+### Vila Velha — a verificar
+
+- 17 pontos, entre Ponta da Fruta e o Morro do Moreno.
+- Coleta às segundas, divulgação às sextas.
+- O site não respondeu em 29/12/2026. Falta confirmar se o boletim é texto ou imagem.
+- Se for imagem, **não tente OCR na versão 1**: registre a limitação e lance só com Vitória.
+
+### Open-Meteo
+
+Gratuita e sem chave, para chuva recente e previsão. Usada no aviso de risco, nunca para alterar a classificação oficial.
+
+---
+
+## 8. Modelo de dados
+
+| Entidade | Campos principais |
+|---|---|
+| `Cidade` | id, nome, dia de divulgação, url da fonte |
+| `Ponto` | id, cidade, código oficial, nome, praia, bairro, descrição, latitude, longitude |
+| `Boletim` | id, cidade, data de coleta, data de divulgação, válido até, url, hash |
+| `Medicao` | id, boletim, ponto, situação |
+| `ColetaBruta` | id, boletim, conteúdo original, data da captura, sucesso |
+
+`Medicao.situacao` é enum: `PROPRIO`, `IMPROPRIO`, `INTERDITADO`, `SEM_DADO`.
+
+Nunca sobrescreva uma medição. Boletim novo gera medições novas; o histórico é imutável.
+
+---
+
+## 9. Regras de domínio
+
+- **Vencido:** a data de hoje passou de `Boletim.validoAte`. Dado vencido nunca é apresentado como próprio.
+- **Sem dado:** falha de coleta, ponto ausente no boletim ou parser inseguro. Melhor `SEM_DADO` do que um chute.
+- **Risco de chuva:** se choveu acima do limiar nas últimas 24 ou 48 horas após a data de coleta, o ponto recebe um aviso. O aviso **acompanha** a classificação oficial, nunca a substitui.
+- O limiar de chuva é parâmetro de configuração, não número solto no código.
+
+---
+
+## 10. Segurança e responsabilidade
+
+**Alguém pode entrar no mar por causa deste site. Isto não é opcional.**
+
+- Todo ponto exibe fonte, data da coleta e validade.
+- Dado vencido aparece marcado como vencido.
+- Em qualquer dúvida, exibir "sem dado", nunca adivinhar.
+- Aviso visível de que é agregador independente, sem vínculo com as prefeituras, e que a informação oficial é a do município.
+- Sempre creditar e linkar a origem.
+
+Se uma mudança puder fazer o site mostrar dado velho como atual, **pare e avise antes de implementar**.
+
+Além disso:
+
+- Nenhum segredo no código ou no Git. Use variáveis de ambiente.
+- Consultas parametrizadas sempre.
+- A API pública é só de leitura.
+
+---
+
+## 11. Ações que exigem confirmação
+
+- Apagar dados, tabelas ou migrações
+- Reescrever histórico do Git
+- Publicar em produção
+- Contratar serviço pago
+- Mudar a regra de vencimento ou de exibição de risco
+- Aumentar a frequência de coleta
+
+---
+
+## 12. Git
+
+- Commits pequenos, mensagem em português, dizendo o que mudou.
+- Uma funcionalidade por branch quando a mudança for grande.
+- Não commitar fixtures gigantes sem necessidade: uma por layout basta.
+
+---
+
+## 13. Escopo da versão 1
+
+**Entra:** coleta diária, normalização das cidades, histórico, mapa com pontos coloridos, marca de vencido, aviso de chuva.
+
+**Não entra:** conta de usuário, notificação, Serra, Guarapari, estatística histórica elaborada.
+
+Pedido fora disso: avise em uma linha e siga o que o André decidir.
+
+---
+
+## 14. Comunicação
+
+Português, curto e direto. No código mostrado na conversa, indique o que faz cada campo. Aponte erros e decisões ruins com franqueza, sem rodeio e sem suavizar.

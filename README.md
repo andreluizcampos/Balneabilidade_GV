@@ -2,7 +2,7 @@
 
 Agregador de balneabilidade das praias de Vitória e Vila Velha (ES). Coleta os boletins semanais das prefeituras, normaliza num modelo único, guarda o histórico e expõe num mapa.
 
-**Status:** em construção. Nada funcional ainda.
+**Status:** em construção. Só o esqueleto (M0) está pronto; nenhuma coleta ainda.
 
 ## Por que existe
 
@@ -26,13 +26,15 @@ Java 21 · Spring Boot · PostgreSQL · Flyway · Jsoup · JUnit 5 · Maven · D
 ## Como rodar
 
 ```bash
+cp .env.example .env        # e troque a senha
 docker compose up -d        # PostgreSQL
+set -a; source .env; set +a   # exporta o .env para o flyway:migrate
 ./mvnw flyway:migrate       # migrações
 ./mvnw spring-boot:run      # aplicação
 ./mvnw test                 # testes
 ```
 
-Variáveis de ambiente em `.env.example`.
+Requer JDK 21 ou mais novo e Docker. A aplicação sobe em `http://localhost:8081` (`SERVER_PORT`). As migrações também rodam sozinhas quando ela sobe.
 
 ## Estrutura
 

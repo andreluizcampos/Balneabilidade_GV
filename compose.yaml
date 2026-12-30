@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:?copie .env.example para .env}
+      POSTGRES_USER: ${DB_USER:?copie .env.example para .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copie .env.example para .env}
+    ports:
+      - "127.0.0.1:5432:5432" # só acessível desta máquina
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dados-postgres:
