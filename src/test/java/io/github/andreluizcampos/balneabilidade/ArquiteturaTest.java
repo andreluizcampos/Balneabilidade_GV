@@ -20,7 +20,7 @@ class ArquiteturaTest {
     private static final Pattern PROIBIDO = Pattern.compile(
             "\\b(org\\.springframework|java\\.sql|javax\\.sql|jakarta\\.persistence"
                     + "|org\\.hibernate|org\\.postgresql|org\\.flywaydb"
-                    + "|io\\.github\\.andreluizcampos\\.balneabilidade\\.(repositorio|api|agendamento))\\b");
+                    + "|io\\.github\\.andreluizcampos\\.balneabilidade\\.(repositorio|api|agendamento|publicacao))\\b");
 
     @ParameterizedTest
     @ValueSource(strings = {"coleta", "parser", "dominio"})

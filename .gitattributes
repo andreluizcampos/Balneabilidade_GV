@@ -2,3 +2,4 @@
 *.cmd text eol=crlf
 src/test/resources/fixtures/** -text
 coletas/**/*.html -text
+coletas/**/*.json -text
