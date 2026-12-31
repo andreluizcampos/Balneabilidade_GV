@@ -56,15 +56,15 @@ export function filtrarEOrdenar(itens, { busca = '', situacao = '', ordem = 'num
   return escolhidos;
 }
 
-/** Frase do topo a partir da contagem. "Sem dado" só aparece quando existe, e nunca é somado aos próprios. */
-export function fraseDoResumo(total) {
-  const parte = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-  return `Hoje: ${[
-    parte(total.PROPRIO, 'ponto próprio', 'pontos próprios'),
-    parte(total.IMPROPRIO, 'impróprio', 'impróprios'),
-    parte(total.INTERDITADO, 'interditado', 'interditados'),
-    ...(total.SEM_DADO ? [`${total.SEM_DADO} sem dado atual`] : []),
-  ].join(', ')}.`;
+/** Linhas da placa do topo: [{ situacao, n, texto }]. "Sem dado" só aparece quando existe, sempre à parte dos próprios. */
+export function linhasDoResumo(total) {
+  const linha = (situacao, um, varios) => ({ situacao, n: total[situacao], texto: total[situacao] === 1 ? um : varios });
+  return [
+    linha('PROPRIO', 'ponto próprio', 'pontos próprios'),
+    linha('IMPROPRIO', 'impróprio', 'impróprios'),
+    linha('INTERDITADO', 'interditado', 'interditados'),
+    ...(total.SEM_DADO ? [linha('SEM_DADO', 'sem dado atual', 'sem dado atual')] : []),
+  ];
 }
 
 /**

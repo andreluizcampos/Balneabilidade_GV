@@ -1,11 +1,12 @@
 import { chuva } from './config.js';
-import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, hojeEmVitoria, linhasDoResumo, situacaoExibida } from './regras.js';
 
+// traco: desenho do símbolo num quadro de 24 por 24 (visto, xis, barra e interrogação).
 const SITUACOES = {
-  PROPRIO: { simbolo: '✓', nome: 'Próprio para banho' },
-  IMPROPRIO: { simbolo: '✕', nome: 'Impróprio' },
-  INTERDITADO: { simbolo: '⛔\uFE0E', nome: 'Interditado' },
-  SEM_DADO: { simbolo: '?', nome: 'Sem dado atual' },
+  PROPRIO: { traco: 'M4 13l5 5L20 6', nome: 'Próprio para banho' },
+  IMPROPRIO: { traco: 'M5 5l14 14M19 5L5 19', nome: 'Impróprio' },
+  INTERDITADO: { traco: 'M3 12h18', nome: 'Interditado' },
+  SEM_DADO: { traco: 'M7 8a5 5 0 1 1 7 4.6c-1.4.7-2 1.4-2 2.9M12 18v4', nome: 'Sem dado atual' },
 };
 // Igual ao GerarSite.FORMATO. Aumente os dois quando a estrutura do dados.json mudar.
 const FORMATO = 2;
@@ -21,10 +22,22 @@ function el(tag, { texto, classe, ...resto } = {}, ...filhos) {
   return e;
 }
 
-const marca = (situacao, vencido) => el('span', {
-  classe: `marca ${situacao}${vencido && situacao !== 'SEM_DADO' ? ' vencida' : ''}`,
-  texto: SITUACOES[situacao].simbolo, ariaHidden: 'true',
-});
+// Símbolo em SVG: igual em todo aparelho, o que os caracteres ✓ e ⛔ não garantem.
+function simbolo(situacao) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'), traco = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'simbolo'); // o CSS dá tamanho, cor e grossura do traço
+  traco.setAttribute('d', SITUACOES[situacao].traco);
+  svg.append(traco);
+  return svg;
+}
+
+const classeVencida = (situacao, vencido) => (vencido && situacao !== 'SEM_DADO' ? ' vencida' : '');
+
+// Bandeira no mastro. É decorativa para o leitor de tela: sempre há o texto da situação ao lado.
+const bandeira = (situacao, vencido) => el('span', { classe: 'bandeira', ariaHidden: 'true' },
+  el('span', { classe: `pano ${situacao}${classeVencida(situacao, vencido)}` }, simbolo(situacao)));
 
 let cidades, deslocamentoDoRelogio = 0, mapa, camada, ultimoEstado;
 let escolhida = 'todas';
@@ -34,13 +47,12 @@ function nomeDaSituacao(situacao, vencido) {
   return SITUACOES[situacao].nome + (vencido && situacao !== 'SEM_DADO' ? ' (boletim vencido)' : '');
 }
 
-// Selo do card: o símbolo é decorativo (o leitor de tela pula) e o texto diz a situação por extenso.
-const selo = (situacao, vencido) => el('span', {
-  classe: `selo ${situacao}${vencido && situacao !== 'SEM_DADO' ? ' vencida' : ''}`,
-}, el('span', { texto: SITUACOES[situacao].simbolo, ariaHidden: 'true' }), nomeDaSituacao(situacao, vencido));
+// Bandeira com o nome da situação ao lado.
+const selo = (situacao, vencido) => el('span', { classe: 'selo' },
+  bandeira(situacao, vencido), nomeDaSituacao(situacao, vencido));
 
 // Título do ponto, igual no card e no balão do mapa.
-const tituloDoPonto = (p) => `${p.praia} · ponto ${p.codigo}`;
+const tituloDoPonto = (p) => `${p.praia}, ponto ${p.codigo}`;
 
 const link = (url, texto) => el('a', { href: url, texto });
 
@@ -71,16 +83,17 @@ const choveuForte = (c) => estadoDaChuva(leituras[c.id], chuva.limiarMm) === 'RI
 
 const periodoDaChuva = (c) => leituras[c.id].desdeAColeta ? 'desde a coleta' : `nas últimas ${chuva.janelaHoras} horas`;
 
-// Uma linha de chuva por cidade, sempre presente. Fala só da chuva: não muda a situação de nenhum ponto.
+// Uma linha de coleta e chuva por cidade, sempre presente. Fala só da chuva: não muda a situação de nenhum ponto.
 function linhaDaChuva(c) {
   const mm = Math.round(leituras[c.id]?.mm);
   const texto = {
     CONSULTANDO: () => 'consultando a chuva recente…',
     SEM_DADO: () => 'não consegui consultar a chuva recente. Se choveu forte, evite o mar.',
-    SEM_CHUVA_FORTE: () => `sem chuva forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
-    RISCO: () => `choveu forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
+    SEM_CHUVA_FORTE: () => `sem chuva forte ${periodoDaChuva(c)} (cerca de ${mm}\u00a0mm).`,
+    RISCO: () => `choveu forte ${periodoDaChuva(c)} (cerca de ${mm}\u00a0mm).`,
   }[estadoDaChuva(leituras[c.id], chuva.limiarMm)]();
-  return el('li', { classe: choveuForte(c) ? 'risco' : '' }, el('strong', { texto: c.nome }), `: ${texto}`);
+  return el('li', { classe: choveuForte(c) ? 'risco' : '' }, el('strong', { texto: c.nome }),
+    `: água coletada em ${dataBr(c.coletadoEm)}; ${texto}`); // a data fica junto da contagem de "hoje"
 }
 
 // Texto que só o leitor de tela lê (a classe esconde da vista sem tirar da página).
@@ -97,9 +110,8 @@ function iconeDoGrupo(grupo) {
     html: el('span', { classe: 'grupo' },
       soLeitor(`Grupo de ${opcoes.length} pontos: ${total.map(([s, n]) => `${n} ${SITUACOES[s].nome}`).join(', ')}. Ampliar.`),
       ...total.map(([s, n]) => el('span', {
-        classe: `${s}${opcoes.some((o) => o.situacao === s && o.vencido) && s !== 'SEM_DADO' ? ' vencida' : ''}`,
-        texto: `${SITUACOES[s].simbolo} ${n}`, ariaHidden: 'true',
-      }))),
+        classe: s + classeVencida(s, opcoes.some((o) => o.situacao === s && o.vencido)), ariaHidden: 'true',
+      }, simbolo(s), String(n)))),
   });
 }
 
@@ -107,8 +119,10 @@ function criarMarcador(p, c, situacao, vencido) {
   if (!mapa || typeof p.latitude !== 'number' || typeof p.longitude !== 'number') return undefined;
   return L.marker([p.latitude, p.longitude], {
     icon: L.divIcon({
-      className: '', iconSize: [28, 28],
-      html: el('span', {}, marca(situacao, vencido), soLeitor(`${tituloDoPonto(p)}, ${c.nome}: ${nomeDaSituacao(situacao, vencido)}`)),
+      className: '', iconSize: [36, 44], // área de toque: a bandeira com o mastro
+      iconAnchor: [2, 44], // o pé do mastro fica no lugar exato da coleta
+      popupAnchor: [16, -42], // o balão sai de cima da bandeira
+      html: el('span', {}, bandeira(situacao, vencido), soLeitor(`${tituloDoPonto(p)}, ${c.nome}: ${nomeDaSituacao(situacao, vencido)}`)),
     }),
     situacao, vencido, // guardados no marcador para o ícone do grupo contar
     // Onde os pontos se sobrepõem, o alerta fica por cima do verde.
@@ -143,8 +157,10 @@ function itemDaLista({ p, situacao }, c, vencido, marcadores) {
       camada.zoomToShowLayer(marcador, () => marcador.openPopup());
     },
   },
+  bandeira(situacao, vencido),
   el('strong', { texto: tituloDoPonto(p) }),
-  selo(situacao, vencido),
+  // A cor do texto repete a da bandeira.
+  el('span', { classe: `situacao texto-${situacao}`, texto: nomeDaSituacao(situacao, vencido) }),
   // Vila Velha não informa bairro nem descrição: nesse caso a linha secundária não existe.
   ...(p.bairro || p.descricao ? [el('small', { texto: [p.bairro, p.descricao].filter(Boolean).join(' · ') })] : [])));
 }
@@ -152,6 +168,15 @@ function itemDaLista({ p, situacao }, c, vencido, marcadores) {
 // Troca o texto só se mudou: repetir o mesmo texto faria o leitor de tela anunciar de novo.
 function anunciar(id, texto) {
   if ($(id).textContent !== texto) $(id).textContent = texto;
+}
+
+// A placa do topo: uma bandeira por situação, com a quantidade de pontos das cidades escolhidas.
+function mostrarPlaca(total) {
+  const cidade = cidades.find((c) => c.id === escolhida)?.nome ?? 'todas as cidades';
+  const nova = [el('h2', { texto: `Hoje: ${cidade}` }), el('ul', {}, ...linhasDoResumo(total).map((l) =>
+    el('li', {}, bandeira(l.situacao, false), el('strong', { texto: String(l.n) }), ` ${l.texto}`)))];
+  // Só troca se mudou, para o leitor de tela não repetir.
+  if ($('resumo').textContent !== nova.map((e) => e.textContent).join('')) $('resumo').replaceChildren(...nova);
 }
 
 function mostrar() {
@@ -182,8 +207,8 @@ function mostrar() {
   const total = visiveis().reduce((soma, c) => soma + c.pontos.length, 0);
   anunciar('contagem', mostrados === total ? '' : `Mostrando ${mostrados} de ${total} pontos.`);
   // Conta a situação exibida (já com o vencimento aplicado) de todos os pontos das cidades escolhidas.
-  anunciar('resumo', fraseDoResumo(contarSituacoes(visiveis()
-    .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje)))))));
+  mostrarPlaca(contarSituacoes(visiveis()
+    .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje))))));
   if ($('avisos').textContent !== avisos.map((a) => a.textContent).join('')) $('avisos').replaceChildren(...avisos);
   $('chuva').replaceChildren(...visiveis().map(linhaDaChuva));
   $('cidades').replaceChildren(...comResultado, ...semResultado);
@@ -215,7 +240,9 @@ function ligarControles() {
 }
 
 function criarMapa() {
-  mapa = L.map('mapa').setView([-20.38, -40.31], 11);
+  // Quem pediu menos movimento no aparelho não recebe animação de zoom nem de transição.
+  const animar = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  mapa = L.map('mapa', { zoomAnimation: animar, fadeAnimation: animar, markerZoomAnimation: animar }).setView([-20.38, -40.31], 11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mapa);
@@ -263,7 +290,6 @@ try {
   ({ cidades } = dados);
   deslocamentoDoRelogio = agoraConfiavel(Date.now(), r.headers.get('Date')).getTime() - Date.now();
   if (!cidades?.length || cidades.some((c) => !c.pontos?.length)) throw new Error('sem pontos');
-  $('legenda').replaceChildren(...Object.keys(SITUACOES).map((s) => el('li', {}, marca(s, false), SITUACOES[s].nome)));
   criarFiltro();
   ligarControles();
   try { criarMapa(); } catch (e) { mapa = undefined; console.error(e); } // a lista funciona sem o mapa
