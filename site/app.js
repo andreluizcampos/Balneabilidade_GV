@@ -239,7 +239,9 @@ function ligarControles() {
 }
 
 function criarMapa() {
-  mapa = L.map('mapa').setView([-20.38, -40.31], 11);
+  // Quem pediu menos movimento no aparelho não recebe animação de zoom nem de transição.
+  const animar = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  mapa = L.map('mapa', { zoomAnimation: animar, fadeAnimation: animar, markerZoomAnimation: animar }).setView([-20.38, -40.31], 11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mapa);
