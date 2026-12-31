@@ -83,4 +83,4 @@ Projeto independente, sem vínculo com as prefeituras. A informação oficial é
 
 ## Autor
 
-André Luiz Silveira Campos — [GitHub](https://github.com/andreluizcampos)
+Criado e mantido por **André Luiz Silveira Campos**, estudante de Ciência da Computação e técnico em Meio Ambiente — [GitHub](https://github.com/andreluizcampos)
