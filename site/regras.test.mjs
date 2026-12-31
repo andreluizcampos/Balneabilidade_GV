@@ -71,6 +71,13 @@ test('ordem: alerta primeiro, empate mantém a ordem oficial; filtro por situaç
   assert.equal(codigos({ situacao: 'SEM_DADO' }), '');
 });
 
+test('busca: ignora acento e maiúscula, olha praia e bairro, combina com os filtros', () => {
+  assert.equal(codigos({ busca: 'ITAPUA' }), '1');
+  assert.equal(codigos({ busca: '  camburi  penha ' }), '4');
+  assert.equal(codigos({ busca: 'camburi', situacao: 'PROPRIO' }), '3');
+  assert.equal(codigos({ busca: 'copacabana' }), '');
+});
+
 test('resumo: singular, plural e sem dado à parte', () => {
   assert.equal(fraseDoResumo({ PROPRIO: 1, IMPROPRIO: 2, INTERDITADO: 0, SEM_DADO: 0 }),
     'Hoje: 1 ponto próprio, 2 impróprios, 0 interditados.');

@@ -124,7 +124,7 @@ function criarMarcador(p, c, situacao, vencido) {
 }
 
 // Lê os campos direto da página: se o navegador lembrar a escolha ao recarregar, tela e lista concordam.
-const opcoes = () => ({ situacao: $('situacao').value, ordem: $('ordem').value });
+const opcoes = () => ({ busca: $('busca').value.trim(), situacao: $('situacao').value, ordem: $('ordem').value });
 
 // Pontos da cidade já com a situação exibida; o filtro usa a mesma situação que a pessoa vê.
 const itensDaCidade = (c, vencido) => filtrarEOrdenar(
@@ -157,19 +157,20 @@ function mostrar() {
   camada?.clearLayers();
   const avisos = [];
   let mostrados = 0;
-  const secoes = visiveis().map((c) => {
+  const comResultado = [], semResultado = []; // quem tem resultado vem antes, para a busca não começar vazia
+  visiveis().forEach((c) => {
     const vencido = estaVencido(c.validoAte, hoje);
     const itens = itensDaCidade(c, vencido);
     mostrados += itens.length;
     avisos.push(...avisosDaCidade(c, vencido));
-    return el('section', {},
+    (itens.length ? comResultado : semResultado).push(el('section', {},
       el('h2', { texto: c.nome }),
       el('p', { classe: 'boletim' }, `Água coletada em ${dataBr(c.coletadoEm)}. ${textoDaValidade(c)} Fonte: `,
         link(c.fonte.url, c.fonte.nome), '.'),
       // Fonte e datas da cidade ficam mesmo sem resultado.
       itens.length
         ? el('ul', { classe: 'lista' }, ...itens.map((i) => itemDaLista(i, c, vencido)))
-        : el('p', { texto: 'Nenhum ponto com esse filtro.' }));
+        : el('p', { texto: 'Nenhum ponto com essa busca ou filtro.' })));
   });
   const total = visiveis().reduce((soma, c) => soma + c.pontos.length, 0);
   $('contagem').textContent = mostrados === total ? '' : `Mostrando ${mostrados} de ${total} pontos.`;
@@ -178,7 +179,7 @@ function mostrar() {
     .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje))))));
   $('avisos').replaceChildren(...avisos);
   $('chuva').replaceChildren(...visiveis().map(linhaDaChuva));
-  $('cidades').replaceChildren(...secoes);
+  $('cidades').replaceChildren(...comResultado, ...semResultado);
 }
 
 function enquadrar() {
@@ -201,7 +202,7 @@ function criarFiltro() {
 }
 
 function ligarControles() {
-  for (const id of ['situacao', 'ordem']) $(id).addEventListener('input', () => { mostrar(); enquadrar(); });
+  for (const id of ['busca', 'situacao', 'ordem']) $(id).addEventListener('input', () => { mostrar(); enquadrar(); });
   $('controles').hidden = false;
 }
 

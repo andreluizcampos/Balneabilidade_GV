@@ -35,15 +35,23 @@ export function contarSituacoes(situacoes) {
   return total;
 }
 
+/** Sem acento e em minúsculas, para "itapua" achar "Itapuã". */
+const simplificar = (texto) => String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 const GRAVIDADE = ['INTERDITADO', 'IMPROPRIO', 'SEM_DADO', 'PROPRIO'];
 
 /**
  * Escolhe e ordena os pontos da lista e do mapa, sem alterar a lista recebida.
  * itens: [{ p: ponto, situacao: a exibida }]; situacao: '' para todas;
+ * busca: palavras que precisam aparecer, todas, no nome da praia ou no bairro;
  * ordem: 'alerta' põe interditado e impróprio na frente; qualquer outra mantém a ordem oficial.
  */
-export function filtrarEOrdenar(itens, { situacao = '', ordem = 'numero' } = {}) {
-  const escolhidos = itens.filter((i) => !situacao || i.situacao === situacao);
+export function filtrarEOrdenar(itens, { busca = '', situacao = '', ordem = 'numero' } = {}) {
+  const palavras = simplificar(busca).split(/\s+/).filter(Boolean);
+  const escolhidos = itens.filter((i) => {
+    const alvo = simplificar(`${i.p.praia} ${i.p.bairro}`);
+    return (!situacao || i.situacao === situacao) && palavras.every((palavra) => alvo.includes(palavra));
+  });
   if (ordem === 'alerta') escolhidos.sort((a, b) => GRAVIDADE.indexOf(a.situacao) - GRAVIDADE.indexOf(b.situacao));
   return escolhidos;
 }
