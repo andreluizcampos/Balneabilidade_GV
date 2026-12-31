@@ -35,6 +35,19 @@ export function contarSituacoes(situacoes) {
   return total;
 }
 
+const GRAVIDADE = ['INTERDITADO', 'IMPROPRIO', 'SEM_DADO', 'PROPRIO'];
+
+/**
+ * Escolhe e ordena os pontos da lista e do mapa, sem alterar a lista recebida.
+ * itens: [{ p: ponto, situacao: a exibida }]; situacao: '' para todas;
+ * ordem: 'alerta' põe interditado e impróprio na frente; qualquer outra mantém a ordem oficial.
+ */
+export function filtrarEOrdenar(itens, { situacao = '', ordem = 'numero' } = {}) {
+  const escolhidos = itens.filter((i) => !situacao || i.situacao === situacao);
+  if (ordem === 'alerta') escolhidos.sort((a, b) => GRAVIDADE.indexOf(a.situacao) - GRAVIDADE.indexOf(b.situacao));
+  return escolhidos;
+}
+
 /** Frase do topo a partir da contagem. "Sem dado" só aparece quando existe, e nunca é somado aos próprios. */
 export function fraseDoResumo(total) {
   const parte = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;

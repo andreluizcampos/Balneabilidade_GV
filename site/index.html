@@ -20,6 +20,25 @@
     <p id="resumo"></p>
     <ul id="chuva" aria-label="Chuva recente por cidade"></ul>
     <div id="filtro" role="group" aria-label="Escolher cidade"></div>
+    <!-- Escondido até os dados chegarem: sem pontos não há o que filtrar. -->
+    <div id="controles" hidden>
+      <label>Situação
+        <select id="situacao">
+          <option value="">Todas</option>
+          <option value="PROPRIO">Próprio</option>
+          <option value="IMPROPRIO">Impróprio</option>
+          <option value="INTERDITADO">Interditado</option>
+          <option value="SEM_DADO">Sem dado atual</option>
+        </select>
+      </label>
+      <label>Ordem
+        <select id="ordem">
+          <option value="numero">Número do ponto</option>
+          <option value="alerta">Interditados e impróprios primeiro</option>
+        </select>
+      </label>
+    </div>
+    <p id="contagem" role="status"></p>
     <ul id="legenda" aria-label="Legenda"></ul>
     <div id="mapa" role="region" aria-label="Mapa dos pontos"></div>
     <div id="cidades"></div>

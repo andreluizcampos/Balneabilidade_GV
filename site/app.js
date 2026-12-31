@@ -1,5 +1,5 @@
 import { chuva } from './config.js';
-import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 const SITUACOES = {
   PROPRIO: { simbolo: '✓', nome: 'Próprio para banho' },
@@ -123,8 +123,14 @@ function criarMarcador(p, c, situacao, vencido) {
       link(c.fonte.url, c.fonte.nome), '.')), { maxWidth: 230 }); // cabe no mapa de um celular de 375 px
 }
 
-function itemDaLista(p, c, vencido) {
-  const situacao = situacaoExibida(p, vencido);
+// Lê os campos direto da página: se o navegador lembrar a escolha ao recarregar, tela e lista concordam.
+const opcoes = () => ({ situacao: $('situacao').value, ordem: $('ordem').value });
+
+// Pontos da cidade já com a situação exibida; o filtro usa a mesma situação que a pessoa vê.
+const itensDaCidade = (c, vencido) => filtrarEOrdenar(
+  c.pontos.map((p) => ({ p, situacao: situacaoExibida(p, vencido) })), opcoes());
+
+function itemDaLista({ p, situacao }, c, vencido) {
   const marcador = criarMarcador(p, c, situacao, vencido);
   if (marcador) camada.addLayer(marcador);
   return el('li', {}, el('button', {
@@ -144,21 +150,29 @@ function itemDaLista(p, c, vencido) {
 
 function mostrar() {
   const hoje = hojeEmVitoria(new Date(Date.now() + deslocamentoDoRelogio));
-  const estado = JSON.stringify([hoje, leituras, escolhida]);
+  const estado = JSON.stringify([hoje, leituras, escolhida, opcoes()]);
   if (estado === ultimoEstado) return; // não fecha o balão aberto à toa
   ultimoEstado = estado;
 
   camada?.clearLayers();
   const avisos = [];
+  let mostrados = 0;
   const secoes = visiveis().map((c) => {
     const vencido = estaVencido(c.validoAte, hoje);
+    const itens = itensDaCidade(c, vencido);
+    mostrados += itens.length;
     avisos.push(...avisosDaCidade(c, vencido));
     return el('section', {},
       el('h2', { texto: c.nome }),
       el('p', { classe: 'boletim' }, `Água coletada em ${dataBr(c.coletadoEm)}. ${textoDaValidade(c)} Fonte: `,
         link(c.fonte.url, c.fonte.nome), '.'),
-      el('ul', { classe: 'lista' }, ...c.pontos.map((p) => itemDaLista(p, c, vencido))));
+      // Fonte e datas da cidade ficam mesmo sem resultado.
+      itens.length
+        ? el('ul', { classe: 'lista' }, ...itens.map((i) => itemDaLista(i, c, vencido)))
+        : el('p', { texto: 'Nenhum ponto com esse filtro.' }));
   });
+  const total = visiveis().reduce((soma, c) => soma + c.pontos.length, 0);
+  $('contagem').textContent = mostrados === total ? '' : `Mostrando ${mostrados} de ${total} pontos.`;
   // Conta a situação exibida (já com o vencimento aplicado) de todos os pontos das cidades escolhidas.
   $('resumo').textContent = fraseDoResumo(contarSituacoes(visiveis()
     .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje))))));
@@ -168,9 +182,9 @@ function mostrar() {
 }
 
 function enquadrar() {
-  const posicoes = visiveis().flatMap((c) => c.pontos)
-    .filter((p) => typeof p.latitude === 'number').map((p) => [p.latitude, p.longitude]);
-  if (mapa && posicoes.length) mapa.fitBounds(posicoes, { padding: [24, 24] });
+  // Os limites vêm dos marcadores no mapa, que já respeitam cidade e filtros.
+  const limites = camada?.getBounds();
+  if (limites?.isValid()) mapa.fitBounds(limites, { padding: [24, 24], maxZoom: 16 }); // um ponto só não vai ao zoom máximo
 }
 
 function criarFiltro() {
@@ -186,6 +200,11 @@ function criarFiltro() {
   })));
 }
 
+function ligarControles() {
+  for (const id of ['situacao', 'ordem']) $(id).addEventListener('input', () => { mostrar(); enquadrar(); });
+  $('controles').hidden = false;
+}
+
 function criarMapa() {
   mapa = L.map('mapa').setView([-20.38, -40.31], 11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -196,7 +215,6 @@ function criarMapa() {
     iconCreateFunction: iconeDoGrupo, // desenho do grupo (o padrão mostraria só o total)
     showCoverageOnHover: false, // não desenha a área do grupo ao passar o mouse
   }).addTo(mapa);
-  enquadrar();
 }
 
 async function carregarChuva() {
@@ -237,8 +255,10 @@ try {
   if (!cidades?.length || cidades.some((c) => !c.pontos?.length)) throw new Error('sem pontos');
   $('legenda').replaceChildren(...Object.keys(SITUACOES).map((s) => el('li', {}, marca(s, false), SITUACOES[s].nome)));
   criarFiltro();
+  ligarControles();
   try { criarMapa(); } catch (e) { mapa = undefined; console.error(e); } // a lista funciona sem o mapa
   mostrar();
+  enquadrar();
   carregarChuva();
   // Página esquecida aberta também precisa perceber que o boletim venceu.
   setInterval(mostrar, 60000);

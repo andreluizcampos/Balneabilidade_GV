@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 test('o dia vira à meia-noite de Vitória, não de Londres', () => {
   assert.equal(hojeEmVitoria(new Date('2027-01-07T02:59:59Z')), '2027-01-06');
@@ -54,6 +54,21 @@ test('chuva: só fala "desde a coleta" se a consulta alcança o dia da coleta', 
 test('contagem: situação desconhecida conta como sem dado, nunca como própria', () => {
   assert.deepEqual(contarSituacoes(['PROPRIO', 'PROPRIO', 'INTERDITADO', 'NOVA']),
     { INTERDITADO: 1, IMPROPRIO: 0, SEM_DADO: 1, PROPRIO: 2 });
+});
+
+const ITENS = [
+  { p: { codigo: '1', praia: 'Praia de Itapuã', bairro: '' }, situacao: 'PROPRIO' },
+  { p: { codigo: '2', praia: 'Praia do Suá', bairro: 'Enseada do Suá' }, situacao: 'IMPROPRIO' },
+  { p: { codigo: '3', praia: 'Praia de Camburi', bairro: 'Mata da Praia' }, situacao: 'PROPRIO' },
+  { p: { codigo: '4', praia: 'Praia de Camburi', bairro: 'Jardim da Penha' }, situacao: 'INTERDITADO' },
+];
+const codigos = (opcoes) => filtrarEOrdenar(ITENS, opcoes).map((i) => i.p.codigo).join('');
+
+test('ordem: alerta primeiro, empate mantém a ordem oficial; filtro por situação', () => {
+  assert.equal(codigos(), '1234');
+  assert.equal(codigos({ ordem: 'alerta' }), '4213');
+  assert.equal(codigos({ situacao: 'PROPRIO' }), '13');
+  assert.equal(codigos({ situacao: 'SEM_DADO' }), '');
 });
 
 test('resumo: singular, plural e sem dado à parte', () => {
