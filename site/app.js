@@ -156,8 +156,10 @@ function itemDaLista({ p, situacao }, c, vencido, marcadores) {
       camada.zoomToShowLayer(marcador, () => marcador.openPopup());
     },
   },
+  bandeira(situacao, vencido),
   el('strong', { texto: tituloDoPonto(p) }),
-  selo(situacao, vencido),
+  // A cor do texto repete a da bandeira.
+  el('span', { classe: `situacao texto-${situacao}`, texto: nomeDaSituacao(situacao, vencido) }),
   // Vila Velha não informa bairro nem descrição: nesse caso a linha secundária não existe.
   ...(p.bairro || p.descricao ? [el('small', { texto: [p.bairro, p.descricao].filter(Boolean).join(' · ') })] : [])));
 }

@@ -76,9 +76,19 @@ footer p { max-width: 70ch; }
 .pano.vencida { outline: 2px dashed #14181f; outline-offset: 2px; }
 
 .boletim { margin: 0 0 .75rem; max-width: 70ch; }
-#cidades .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-#cidades .lista button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; text-align: left; padding: .65rem; border: 1px solid var(--linha); border-radius: 0; background: #fff; color: inherit; font: inherit; cursor: pointer; }
-#cidades .lista small { font-size: .95rem; color: var(--secundario); }
+/* Lista em linhas: bandeira à esquerda; nome, situação e local à direita. */
+#cidades .lista { list-style: none; margin: 0; padding: 0; display: grid; column-gap: 2.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); border-top: 2px solid var(--marinho); }
+#cidades .lista li { border-bottom: 1px solid var(--linha); }
+#cidades .lista button { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; grid-auto-rows: min-content; column-gap: .9rem; padding: .75rem .25rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#cidades .lista button:hover { background: #eef2f6; }
+#cidades .lista .bandeira { grid-row: 1 / span 3; } /* ocupa a altura das três linhas de texto */
+#cidades .lista strong { font: 700 1.35rem/1.15 var(--placa); }
+#cidades .lista small { font-size: .95rem; line-height: 1.35; color: var(--secundario); }
+.situacao { font-weight: 700; }
+.texto-PROPRIO { color: var(--proprio); }
+.texto-IMPROPRIO { color: var(--improprio); }
+.texto-INTERDITADO { color: var(--interditado); }
+.texto-SEM_DADO { color: var(--sem-dado); }
 
 /* Balão e botões do mapa: placa reta com contorno, no lugar da sombra e do canto redondo do Leaflet. */
 .leaflet-container { font: 1rem/1.4 var(--texto); }
