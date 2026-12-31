@@ -3,6 +3,7 @@ package io.github.andreluizcampos.balneabilidade.publicacao;
 import io.github.andreluizcampos.balneabilidade.coleta.Pedido;
 import io.github.andreluizcampos.balneabilidade.parser.BoletimLido;
 import io.github.andreluizcampos.balneabilidade.parser.LeitorVitoria;
+import io.github.andreluizcampos.balneabilidade.parser.SerraParser;
 import io.github.andreluizcampos.balneabilidade.parser.VilaVelhaParser;
 import java.net.URI;
 import java.nio.file.Path;
@@ -44,6 +45,20 @@ enum Cidade {
         @Override
         BoletimLido ler(String nomeDoArquivo, String conteudo) {
             return new VilaVelhaParser().ler(conteudo);
+        }
+    },
+
+    SERRA("serra", "Serra", "Prefeitura da Serra",
+            "https://www.serra.es.gov.br/pagina/balneabilidade-das-praias") {
+        @Override
+        Pedido pedido() {
+            return Pedido.get("https://mapas.serra.es.gov.br/server/rest/services/BALNEABILIDADE_ATUAL"
+                    + "/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&returnGeometry=true&f=json");
+        }
+
+        @Override
+        BoletimLido ler(String nomeDoArquivo, String conteudo) {
+            return new SerraParser().ler(conteudo);
         }
     };
 
