@@ -6,7 +6,7 @@ const SITUACOES = {
   PROPRIO: { traco: 'M4 13l5 5L20 6', nome: 'Próprio para banho' },
   IMPROPRIO: { traco: 'M5 5l14 14M19 5L5 19', nome: 'Impróprio' },
   INTERDITADO: { traco: 'M3 12h18', nome: 'Interditado' },
-  SEM_DADO: { traco: 'M7 8a5 5 0 1 1 7 4.6c-1.4.7-2 1.4-2 2.9M12 20v.5', nome: 'Sem dado atual' },
+  SEM_DADO: { traco: 'M7 8a5 5 0 1 1 7 4.6c-1.4.7-2 1.4-2 2.9M12 18v4', nome: 'Sem dado atual' },
 };
 // Igual ao GerarSite.FORMATO. Aumente os dois quando a estrutura do dados.json mudar.
 const FORMATO = 2;

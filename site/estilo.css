@@ -43,8 +43,8 @@ footer p { max-width: 70ch; }
 #resumo .pano { height: 3.1rem; font-size: 1.7rem; }
 /* Tela larga: contagem de um lado, chuva do outro. */
 @media (min-width: 48rem) {
-  #placa { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: end; }
-  #chuva { margin-bottom: 1rem; }
+  #placa { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  #chuva { margin-top: 3.5rem; } /* alinha com a primeira bandeira */
 }
 /* Chuva por cidade: uma linha cada, sempre visível. */
 #chuva { list-style: none; margin: 0; padding: 0; }
