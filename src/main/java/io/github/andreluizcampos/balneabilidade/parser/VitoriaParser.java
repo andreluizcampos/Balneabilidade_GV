@@ -12,14 +12,13 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
-/** Lê a página de balneabilidade de Vitória, usada nas coletas antigas. Não acessa a rede nem decide se o dado venceu. */
+/** Lê as coletas antigas, em HTML. */
 public class VitoriaParser {
 
     private static final Pattern VALIDADE =
             Pattern.compile("Resultados válidos até (\\d{2}/\\d{2}/\\d{4})(?!\\d)");
     private static final Pattern CODIGO = Pattern.compile("Ponto (\\d{2}[A-Z]?)");
     private static final Pattern GEO = Pattern.compile("[?&]geo=(\\d{1,9})(?:&|$)");
-    /** @throws LayoutInesperadoException se a página não tiver o formato conhecido */
     public BoletimLido ler(String html) {
         Document pagina = Jsoup.parse(html);
         LocalDate validoAte = lerValidade(pagina);
@@ -28,7 +27,7 @@ public class VitoriaParser {
                 .toList();
 
         PadraoVitoria.conferir(pontos);
-        return new BoletimLido(Optional.empty(), validoAte, false, pontos); // a página não traz a data da coleta
+        return new BoletimLido(Optional.empty(), validoAte, false, pontos);
     }
 
     private static LocalDate lerValidade(Document pagina) {
@@ -58,7 +57,7 @@ public class VitoriaParser {
                 local[0].strip(), local[1].strip(), info.select("small").text(), Optional.empty());
     }
 
-    /** Texto e classe CSS precisam concordar; qualquer divergência vira SEM_DADO. */
+    /** Se texto e classe CSS discordarem, SEM_DADO. */
     private static Situacao lerSituacao(Element li) {
         var status = li.select("div.status");
         if (status.size() != 1) {

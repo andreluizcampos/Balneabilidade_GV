@@ -26,7 +26,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Usa um servidor local no lugar da prefeitura. */
 class ColetarTest {
 
     private static final Instant DIA_30 = Instant.parse("2026-12-30T21:00:00Z");

@@ -4,12 +4,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Conferências que valem para qualquer cidade. */
 final class Conferencia {
 
     private Conferencia() {}
 
-    /** Menos pontos que o esperado é falha de leitura, não "os pontos sumiram"; mais é aceito. */
+    /** Menos pontos que o esperado é falha de leitura. */
     static void conferir(List<PontoLido> pontos, int esperados) {
         if (pontos.size() < esperados) {
             throw new LayoutInesperadoException(

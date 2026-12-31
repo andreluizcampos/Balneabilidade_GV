@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-/** Faz a coleta do dia de cada cidade, no máximo uma vez por dia. Uso: scripts/coletar.sh */
 public class Coletar {
 
     static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
@@ -31,7 +30,6 @@ public class Coletar {
         this.arquivo = arquivo;
     }
 
-    /** Uma cidade com problema não impede a coleta das outras. */
     public static void main(String[] args) throws Exception {
         var cliente = new ClienteHttp(System.getenv("CONTATO_COLETA"), Duration.ofSeconds(5));
         boolean tudoCerto = true;
@@ -42,7 +40,7 @@ public class Coletar {
         System.exit(tudoCerto ? 0 : 1);
     }
 
-    /** Devolve false se a coleta falhou. O último dado bom fica como está. */
+    /** Devolve false se a coleta falhou. */
     boolean executar(Instant agora) throws IOException, InterruptedException {
         LocalDate hoje = agora.atZone(FUSO).toLocalDate();
         if (arquivo.jaTentou(hoje)) {
@@ -57,7 +55,6 @@ public class Coletar {
             System.err.println(cidade.nome + ": ERRO: a fonte não respondeu: " + e.getMessage());
             return false;
         }
-        // O original é guardado antes de ser interpretado.
         String nome = arquivo.guardar(hoje, "json", conteudo).getFileName().toString();
         try {
             BoletimLido b = cidade.ler(nome, new String(conteudo, StandardCharsets.UTF_8));

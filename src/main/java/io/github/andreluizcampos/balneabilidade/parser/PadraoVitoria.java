@@ -7,19 +7,17 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.List;
 
-/** O que a página e a API de Vitória têm em comum. */
 final class PadraoVitoria {
 
-    /** Pontos publicados em 29/12/2026. Menos que isso é falha; mais é aceito. */
     static final int PONTOS_ESPERADOS = 27;
 
-    /** STRICT recusa datas impossíveis, como 31/02, em vez de ajustá-las. */
+    /** STRICT recusa datas como 31/02 em vez de ajustá-las. */
     private static final DateTimeFormatter DATA =
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
     private PadraoVitoria() {}
 
-    /** Comparação exata: "Impróprio" contém "próprio". O que não for conhecido é SEM_DADO. */
+    /** Comparação exata: "Impróprio" contém "próprio". */
     static Situacao situacao(String texto) {
         return switch (texto) {
             case "Próprio" -> Situacao.PROPRIO;

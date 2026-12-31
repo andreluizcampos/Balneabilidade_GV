@@ -13,16 +13,10 @@ import java.util.List;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Escreve o dados.json que o mapa lê. Uso: scripts/gerar-site.sh
- *
- * <p>Cada ponto leva a situação a exibir com o boletim em dia e com ele vencido, calculadas pelo
- * domínio. O navegador só escolhe uma das duas pela data de hoje: assim, se a coleta parar, a página
- * deixa de mostrar "próprio" sozinha, sem depender de uma nova publicação.
- */
+/** Grava as duas situações de cada ponto, em dia e vencido; o navegador escolhe pela data. */
 public class GerarSite {
 
-    /** Igual ao FORMATO de site/app.js. Aumente os dois quando a estrutura do dados.json mudar. */
+    /** Igual ao FORMATO de site/app.js. */
     static final int FORMATO = 2;
 
     record Fonte(String nome, String url) {}

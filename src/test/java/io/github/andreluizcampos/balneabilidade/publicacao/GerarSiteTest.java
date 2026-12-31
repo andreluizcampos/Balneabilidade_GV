@@ -59,7 +59,6 @@ class GerarSiteTest {
         assertTrue(dados.pontos().stream().noneMatch(p -> p.vencido() == Situacao.PROPRIO));
     }
 
-    /** O histórico guardado precisa continuar legível depois de mudanças no código. */
     @Test
     void asColetasDoRepositorioContinuamLegiveis() throws Exception {
         for (Cidade c : Cidade.values()) {
