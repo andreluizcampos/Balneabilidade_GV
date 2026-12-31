@@ -83,7 +83,7 @@ const choveuForte = (c) => estadoDaChuva(leituras[c.id], chuva.limiarMm) === 'RI
 
 const periodoDaChuva = (c) => leituras[c.id].desdeAColeta ? 'desde a coleta' : `nas últimas ${chuva.janelaHoras} horas`;
 
-// Uma linha de chuva por cidade, sempre presente. Fala só da chuva: não muda a situação de nenhum ponto.
+// Uma linha de coleta e chuva por cidade, sempre presente. Fala só da chuva: não muda a situação de nenhum ponto.
 function linhaDaChuva(c) {
   const mm = Math.round(leituras[c.id]?.mm);
   const texto = {
@@ -92,7 +92,8 @@ function linhaDaChuva(c) {
     SEM_CHUVA_FORTE: () => `sem chuva forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
     RISCO: () => `choveu forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
   }[estadoDaChuva(leituras[c.id], chuva.limiarMm)]();
-  return el('li', { classe: choveuForte(c) ? 'risco' : '' }, el('strong', { texto: c.nome }), `: ${texto}`);
+  return el('li', { classe: choveuForte(c) ? 'risco' : '' }, el('strong', { texto: c.nome }),
+    `: água coletada em ${dataBr(c.coletadoEm)}; ${texto}`); // a data fica junto da contagem de "hoje"
 }
 
 // Texto que só o leitor de tela lê (a classe esconde da vista sem tirar da página).
