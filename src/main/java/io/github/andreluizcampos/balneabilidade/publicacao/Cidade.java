@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 
-/** As cidades cobertas: de onde vem o boletim, onde é guardado e como é lido. */
 enum Cidade {
 
     VITORIA("vitoria", "Vitória", "Prefeitura de Vitória",
@@ -29,10 +28,7 @@ enum Cidade {
 
     VILA_VELHA("vila-velha", "Vila Velha", "Prefeitura de Vila Velha",
             "https://novo.vilavelha.es.gov.br/dashboards/balneabilidade.aspx") {
-        /**
-         * A mesma consulta que o painel público faz ao abrir. A chave é a do link público do painel, não
-         * um segredo. Se a prefeitura republicar o painel, ela e o modelId mudam e a coleta falha.
-         */
+        // Chave pública do painel. Ela e o modelId mudam se a prefeitura republicar o painel.
         @Override
         Pedido pedido() {
             return new Pedido(

@@ -1,6 +1,6 @@
 package io.github.andreluizcampos.balneabilidade.parser;
 
-/** Escolhe o parser pela extensão: as primeiras coletas são HTML, as atuais são JSON. */
+/** As primeiras coletas são HTML; as atuais, JSON. */
 public final class LeitorVitoria {
 
     private LeitorVitoria() {}

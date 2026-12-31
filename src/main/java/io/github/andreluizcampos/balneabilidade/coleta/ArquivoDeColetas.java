@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-/** Pasta com o conteúdo original de cada coleta e um registro em CSV. Só acrescenta, nunca altera. */
+/** Originais de cada coleta e registro em CSV. Só acrescenta. */
 public class ArquivoDeColetas {
 
     private static final String CABECALHO = "dia,capturado_em_utc,situacao,valido_ate,pontos,arquivo";
@@ -26,7 +26,6 @@ public class ArquivoDeColetas {
         return linhas().stream().anyMatch(l -> l.startsWith(dia + ","));
     }
 
-    /** Falha se já existir um arquivo daquele dia. */
     public Path guardar(LocalDate dia, String extensao, byte[] conteudo) throws IOException {
         Files.createDirectories(pasta);
         return Files.write(pasta.resolve(dia + "." + extensao), conteudo, StandardOpenOption.CREATE_NEW);
@@ -42,7 +41,7 @@ public class ArquivoDeColetas {
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 
-    /** Arquivos das coletas aproveitáveis, da mais nova para a mais antiga. */
+    /** Da mais nova para a mais antiga. */
     public List<Path> coletasBoas() throws IOException {
         return linhas().stream()
                 .map(l -> l.split(",", -1))

@@ -107,7 +107,7 @@ class VitoriaParserTest {
                 .filter(p -> p.situacao() == situacao).map(PontoLido::codigo).toList();
     }
 
-    /** Troca a primeira ocorrência; falha se o trecho não existir, para o teste não passar à toa. */
+    /** Falha se o trecho não existir. */
     private static String trocar(String de, String para) {
         int i = pagina.indexOf(de);
         assertTrue(i >= 0, "trecho ausente na fixture: " + de);

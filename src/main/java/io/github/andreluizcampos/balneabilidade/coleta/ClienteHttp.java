@@ -6,7 +6,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-/** Baixa uma página com educação: identificado, com limite de tempo e no máximo 3 tentativas. */
 public class ClienteHttp {
 
     private static final int TENTATIVAS = 3;
@@ -45,7 +44,7 @@ public class ClienteHttp {
                 }
                 motivo = "HTTP " + r.statusCode();
                 if (r.statusCode() < 500 && r.statusCode() != 429) {
-                    break; // recusa: insistir não adianta
+                    break;
                 }
             } catch (IOException e) {
                 motivo = e.getClass().getSimpleName() + ": " + e.getMessage();

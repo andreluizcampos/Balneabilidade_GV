@@ -11,15 +11,13 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Lê a resposta da camada de balneabilidade nos dados abertos de Vitória (ArcGIS). */
 public class VitoriaApiParser {
 
-    /** O boletim é semanal; validade muito além disso é erro de digitação na fonte. */
+    /** Validade além disso é erro de digitação na fonte. */
     private static final int MAXIMO_DIAS_DE_VALIDADE = 30;
 
     private final JsonMapper json = JsonMapper.shared();
 
-    /** @throws LayoutInesperadoException se a resposta não tiver o formato conhecido */
     public BoletimLido ler(String resposta) {
         JsonNode locais = raiz(resposta).path("features");
         if (!locais.isArray()) {
@@ -69,7 +67,6 @@ public class VitoriaApiParser {
                 praia, texto(a, "bairro"), texto(a, "descricaoLocal"), coordenada(geometria));
     }
 
-    /** Posição fora de Vitória é descartada: melhor sem marcador do que no lugar errado. */
     private static Optional<Coordenada> coordenada(JsonNode g) {
         double lat = g.path("y").asDouble(0);
         double lon = g.path("x").asDouble(0);
@@ -77,7 +74,6 @@ public class VitoriaApiParser {
         return plausivel ? Optional.of(new Coordenada(lat, lon)) : Optional.empty();
     }
 
-    /** Texto sem espaços sobrando; vazio se o campo faltar. */
     private static String texto(JsonNode a, String campo) {
         return a.path(campo).asString("").strip().replaceAll("\\s+", " ");
     }

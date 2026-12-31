@@ -56,7 +56,6 @@ class SerraParserTest {
         assertEquals("Nova Almeida I", p.descricao());
     }
 
-    /** Atualização pela metade: não completa com dado velho, falha. */
     @Test
     void coletaIncompletaEFalha() {
         falhaCom(trocar(COLETA_ATUAL, "\"DATA_COLETA\":1797854400000"), "achei 28");

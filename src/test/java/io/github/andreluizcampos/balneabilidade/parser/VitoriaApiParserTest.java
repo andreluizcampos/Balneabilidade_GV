@@ -42,7 +42,6 @@ class VitoriaApiParserTest {
         assertEquals(-40.261266, p.coordenada().orElseThrow().longitude(), 1e-6);
     }
 
-    /** Página e API são publicadas pela mesma prefeitura: os mesmos pontos, com o mesmo geo. */
     @Test
     void temOsMesmosPontosDaPagina() throws IOException {
         BoletimLido pagina = new VitoriaParser().ler(Files.readString(FIXTURES.resolve("vitoria-2026-12-29.html")));

@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 
-/** Mostra no terminal os pontos de uma coleta salva. Uso: scripts/ler-boletim.sh [arquivo] */
 public class LerBoletim {
 
     public static void main(String[] args) throws IOException {

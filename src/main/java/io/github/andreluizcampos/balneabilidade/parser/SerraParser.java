@@ -16,16 +16,14 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Lê a camada "Balneabilidade Atual" do mapa oficial da Serra (ArcGIS).
- *
- * <p><b>Cuidado:</b> a camada ainda guarda pontos abandonados em 2022, quase todos "PRÓPRIO". Só os
- * da coleta mais recente são usados; se forem menos que o esperado, a leitura falha.
+ * A camada ainda guarda pontos abandonados em 2022, quase todos "PRÓPRIO": só valem os da coleta
+ * mais recente.
  */
 public class SerraParser {
 
     static final int PONTOS_ESPERADOS = 29;
 
-    /** A camada não informa validade. A prefeitura coleta na segunda e dá validade até a sexta da semana seguinte. */
+    /** Estimada: coleta na segunda, validade até a sexta da semana seguinte. */
     static final int DIAS_DE_VALIDADE = 11;
 
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
@@ -33,7 +31,6 @@ public class SerraParser {
 
     private final JsonMapper json = JsonMapper.shared();
 
-    /** @throws LayoutInesperadoException se a resposta não tiver o formato conhecido */
     public BoletimLido ler(String resposta) {
         JsonNode locais = raiz(resposta).path("features");
         if (!locais.isArray() || locais.isEmpty()) {
@@ -42,7 +39,7 @@ public class SerraParser {
         TreeMap<LocalDate, List<JsonNode>> porColeta = new TreeMap<>();
         for (JsonNode local : locais) {
             JsonNode data = local.path("attributes").path("DATA_COLETA");
-            if (data.isIntegralNumber()) { // sem data não dá para saber se é atual
+            if (data.isIntegralNumber()) {
                 LocalDate dia = Instant.ofEpochMilli(data.asLong()).atZone(FUSO).toLocalDate();
                 porColeta.computeIfAbsent(dia, d -> new ArrayList<>()).add(local);
             }
@@ -79,7 +76,7 @@ public class SerraParser {
                 coordenada(local.path("geometry")));
     }
 
-    /** Comparação exata: "IMPRÓPRIO" contém "PRÓPRIO". O que não for conhecido é SEM_DADO. */
+    /** Comparação exata: "IMPRÓPRIO" contém "PRÓPRIO". */
     private static Situacao situacao(String texto) {
         return switch (texto) {
             case "PRÓPRIO" -> Situacao.PROPRIO;
@@ -89,7 +86,6 @@ public class SerraParser {
         };
     }
 
-    /** Posição fora da Serra é descartada: melhor sem marcador do que no lugar errado. */
     private static Optional<Coordenada> coordenada(JsonNode g) {
         double lat = g.path("y").asDouble(0);
         double lon = g.path("x").asDouble(0);

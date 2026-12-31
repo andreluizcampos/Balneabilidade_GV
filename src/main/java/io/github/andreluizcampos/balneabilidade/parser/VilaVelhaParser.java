@@ -14,9 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Lê a resposta do painel público de balneabilidade de Vila Velha (Power BI).
- *
- * <p>O formato é compacto: cada linha traz em "C" só os valores novos. O bit i de "R" diz que a
+ * Formato do Power BI: cada linha traz em "C" só os valores novos. O bit i de "R" diz que a
  * coluna i repete a linha anterior, e o de "Ø", que ela está vazia. Textos vêm como índice de um
  * dicionário ("DN" na descrição da coluna).
  */
@@ -24,10 +22,7 @@ public class VilaVelhaParser {
 
     static final int PONTOS_ESPERADOS = 17;
 
-    /**
-     * A prefeitura não informa validade. A coleta é na segunda e o resultado sai na sexta; o
-     * seguinte deveria sair 11 dias depois desta coleta. Daí em diante o dado conta como vencido.
-     */
+    /** Estimada: o boletim seguinte deveria sair 11 dias depois da coleta. */
     static final int DIAS_DE_VALIDADE = 11;
 
     /** Ordem das colunas na consulta feita ao painel. */
@@ -36,7 +31,6 @@ public class VilaVelhaParser {
 
     private final JsonMapper json = JsonMapper.shared();
 
-    /** @throws LayoutInesperadoException se a resposta não tiver o formato conhecido */
     public BoletimLido ler(String resposta) {
         JsonNode dados = raiz(resposta).path("results").path(0).path("result").path("data");
         List<String> colunas = new ArrayList<>();
@@ -87,7 +81,7 @@ public class VilaVelhaParser {
                     }
                     linha[i] = anterior[i];
                 } else if ((vazias >> i & 1) == 1) {
-                    linha[i] = novos.path(-1); // ausente
+                    linha[i] = novos.path(-1);
                 } else {
                     JsonNode valor = novos.path(proximo++);
                     String dicionario = descricao.path(i).path("DN").asString("");
@@ -115,7 +109,7 @@ public class VilaVelhaParser {
                 local, "", "", coordenada(l[3], l[4]));
     }
 
-    /** Comparação exata: "IMPRÓPRIA" contém "PRÓPRIA". O que não for conhecido é SEM_DADO. */
+    /** Comparação exata: "IMPRÓPRIA" contém "PRÓPRIA". */
     private static Situacao situacao(String texto) {
         return switch (texto) {
             case "PRÓPRIA" -> Situacao.PROPRIO;
@@ -132,7 +126,6 @@ public class VilaVelhaParser {
         return Instant.ofEpochMilli(milissegundos.asLong()).atZone(ZoneOffset.UTC).toLocalDate();
     }
 
-    /** Posição fora de Vila Velha é descartada: melhor sem marcador do que no lugar errado. */
     private static Optional<Coordenada> coordenada(JsonNode latitude, JsonNode longitude) {
         double lat = numero(latitude);
         double lon = numero(longitude);

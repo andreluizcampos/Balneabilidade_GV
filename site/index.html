@@ -6,11 +6,8 @@
   <title>Balneabilidade GV: posso entrar no mar na Grande Vitória?</title>
   <meta name="author" content="André Luiz Silveira Campos">
   <meta name="description" content="Situação de banho das praias de Vitória, Vila Velha e Serra (ES) num mapa, com a data da coleta e aviso de boletim vencido.">
-  <!-- Cor da barra do navegador no celular, igual à faixa do topo. -->
   <meta name="theme-color" content="#0b2545">
-  <!-- Ícone da aba: uma bandeira no mastro. -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%230b2545' d='M0 0h32v32H0z'/><path fill='%23fff' d='M7 4h3v24H7zM12 5h14v12H12z'/></svg>">
-  <!-- preconnect adianta a conexão; display=swap mostra o texto na fonte do sistema até a Barlow chegar. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600;700&display=swap">
@@ -28,12 +25,10 @@
   <main>
     <p id="carregando" class="aviso">Carregando o boletim…</p>
     <div id="avisos" aria-live="polite"></div>
-    <!-- A placa: responde antes do mapa. role=status faz o leitor de tela anunciar a contagem. -->
     <div id="placa">
       <div id="resumo" role="status"></div>
       <ul id="chuva" aria-label="Data da coleta e chuva recente por cidade"></ul>
     </div>
-    <!-- Escondido até os dados chegarem: sem pontos não há o que filtrar. -->
     <div id="controles" hidden>
       <label>Buscar praia ou bairro
         <input id="busca" type="search" autocomplete="off">
