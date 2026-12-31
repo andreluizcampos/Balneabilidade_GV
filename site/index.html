@@ -27,8 +27,11 @@
   <main>
     <p id="carregando" class="aviso">Carregando o boletim…</p>
     <div id="avisos" aria-live="polite"></div>
-    <p id="resumo" role="status"></p>
-    <ul id="chuva" aria-label="Chuva recente por cidade"></ul>
+    <!-- A placa: responde antes do mapa. role=status faz o leitor de tela anunciar a contagem. -->
+    <div id="placa">
+      <div id="resumo" role="status"></div>
+      <ul id="chuva" aria-label="Chuva recente por cidade"></ul>
+    </div>
     <!-- Escondido até os dados chegarem: sem pontos não há o que filtrar. -->
     <div id="controles" hidden>
       <label>Buscar praia ou bairro
@@ -51,7 +54,6 @@
       </label>
     </div>
     <p id="contagem" role="status"></p>
-    <ul id="legenda" aria-label="Legenda"></ul>
     <div id="mapa" role="region" aria-label="Mapa dos pontos"></div>
     <div id="cidades"></div>
     <section>

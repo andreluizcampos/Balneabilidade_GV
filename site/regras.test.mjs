@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, hojeEmVitoria, linhasDoResumo, situacaoExibida } from './regras.js';
 
 test('o dia vira à meia-noite de Vitória, não de Londres', () => {
   assert.equal(hojeEmVitoria(new Date('2027-01-07T02:59:59Z')), '2027-01-06');
@@ -79,10 +79,11 @@ test('busca: ignora acento e maiúscula, olha praia e bairro, combina com os fil
 });
 
 test('resumo: singular, plural e sem dado à parte', () => {
-  assert.equal(fraseDoResumo({ PROPRIO: 1, IMPROPRIO: 2, INTERDITADO: 0, SEM_DADO: 0 }),
-    'Hoje: 1 ponto próprio, 2 impróprios, 0 interditados.');
-  assert.equal(fraseDoResumo({ PROPRIO: 0, IMPROPRIO: 1, INTERDITADO: 1, SEM_DADO: 20 }),
-    'Hoje: 0 pontos próprios, 1 impróprio, 1 interditado, 20 sem dado atual.');
+  const frase = (total) => linhasDoResumo(total).map((l) => `${l.n} ${l.texto}`).join(', ');
+  assert.equal(frase({ PROPRIO: 1, IMPROPRIO: 2, INTERDITADO: 0, SEM_DADO: 0 }),
+    '1 ponto próprio, 2 impróprios, 0 interditados');
+  assert.equal(frase({ PROPRIO: 0, IMPROPRIO: 1, INTERDITADO: 1, SEM_DADO: 20 }),
+    '0 pontos próprios, 1 impróprio, 1 interditado, 20 sem dado atual');
 });
 
 test('data em formato brasileiro', () => {

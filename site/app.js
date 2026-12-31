@@ -1,5 +1,5 @@
 import { chuva } from './config.js';
-import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, hojeEmVitoria, linhasDoResumo, situacaoExibida } from './regras.js';
 
 // traco: desenho do símbolo num quadro de 24 por 24 (visto, xis, barra e interrogação).
 const SITUACOES = {
@@ -167,6 +167,15 @@ function anunciar(id, texto) {
   if ($(id).textContent !== texto) $(id).textContent = texto;
 }
 
+// A placa do topo: uma bandeira por situação, com a quantidade de pontos das cidades escolhidas.
+function mostrarPlaca(total) {
+  const cidade = cidades.find((c) => c.id === escolhida)?.nome ?? 'todas as cidades';
+  const nova = [el('h2', { texto: `Hoje: ${cidade}` }), el('ul', {}, ...linhasDoResumo(total).map((l) =>
+    el('li', {}, bandeira(l.situacao, false), el('strong', { texto: String(l.n) }), ` ${l.texto}`)))];
+  // Só troca se mudou, para o leitor de tela não repetir.
+  if ($('resumo').textContent !== nova.map((e) => e.textContent).join('')) $('resumo').replaceChildren(...nova);
+}
+
 function mostrar() {
   const hoje = hojeEmVitoria(new Date(Date.now() + deslocamentoDoRelogio));
   const estado = JSON.stringify([hoje, leituras, escolhida, opcoes()]);
@@ -195,8 +204,8 @@ function mostrar() {
   const total = visiveis().reduce((soma, c) => soma + c.pontos.length, 0);
   anunciar('contagem', mostrados === total ? '' : `Mostrando ${mostrados} de ${total} pontos.`);
   // Conta a situação exibida (já com o vencimento aplicado) de todos os pontos das cidades escolhidas.
-  anunciar('resumo', fraseDoResumo(contarSituacoes(visiveis()
-    .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje)))))));
+  mostrarPlaca(contarSituacoes(visiveis()
+    .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje))))));
   if ($('avisos').textContent !== avisos.map((a) => a.textContent).join('')) $('avisos').replaceChildren(...avisos);
   $('chuva').replaceChildren(...visiveis().map(linhaDaChuva));
   $('cidades').replaceChildren(...comResultado, ...semResultado);
@@ -276,7 +285,6 @@ try {
   ({ cidades } = dados);
   deslocamentoDoRelogio = agoraConfiavel(Date.now(), r.headers.get('Date')).getTime() - Date.now();
   if (!cidades?.length || cidades.some((c) => !c.pontos?.length)) throw new Error('sem pontos');
-  $('legenda').replaceChildren(...Object.keys(SITUACOES).map((s) => el('li', {}, bandeira(s, false), SITUACOES[s].nome)));
   criarFiltro();
   ligarControles();
   try { criarMapa(); } catch (e) { mapa = undefined; console.error(e); } // a lista funciona sem o mapa
