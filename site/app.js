@@ -192,7 +192,8 @@ function mostrar() {
 function enquadrar() {
   // Os limites vêm dos marcadores no mapa, que já respeitam cidade e filtros.
   const limites = camada?.getBounds();
-  if (limites?.isValid()) mapa.fitBounds(limites, { padding: [24, 24], maxZoom: 16 }); // um ponto só não vai ao zoom máximo
+  // maxZoom: um ponto só não vai ao zoom máximo. animate: o Leaflet ignora pedidos feitos durante outra animação.
+  if (limites?.isValid()) mapa.fitBounds(limites, { padding: [24, 24], maxZoom: 16, animate: false });
 }
 
 function criarFiltro() {
