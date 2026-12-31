@@ -148,6 +148,11 @@ function itemDaLista({ p, situacao }, c, vencido) {
   ...(p.bairro || p.descricao ? [el('small', { texto: [p.bairro, p.descricao].filter(Boolean).join(' · ') })] : [])));
 }
 
+// Troca o texto só se mudou: repetir o mesmo texto faria o leitor de tela anunciar de novo.
+function anunciar(id, texto) {
+  if ($(id).textContent !== texto) $(id).textContent = texto;
+}
+
 function mostrar() {
   const hoje = hojeEmVitoria(new Date(Date.now() + deslocamentoDoRelogio));
   const estado = JSON.stringify([hoje, leituras, escolhida, opcoes()]);
@@ -173,11 +178,11 @@ function mostrar() {
         : el('p', { texto: 'Nenhum ponto com essa busca ou filtro.' })));
   });
   const total = visiveis().reduce((soma, c) => soma + c.pontos.length, 0);
-  $('contagem').textContent = mostrados === total ? '' : `Mostrando ${mostrados} de ${total} pontos.`;
+  anunciar('contagem', mostrados === total ? '' : `Mostrando ${mostrados} de ${total} pontos.`);
   // Conta a situação exibida (já com o vencimento aplicado) de todos os pontos das cidades escolhidas.
-  $('resumo').textContent = fraseDoResumo(contarSituacoes(visiveis()
-    .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje))))));
-  $('avisos').replaceChildren(...avisos);
+  anunciar('resumo', fraseDoResumo(contarSituacoes(visiveis()
+    .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje)))))));
+  if ($('avisos').textContent !== avisos.map((a) => a.textContent).join('')) $('avisos').replaceChildren(...avisos);
   $('chuva').replaceChildren(...visiveis().map(linhaDaChuva));
   $('cidades').replaceChildren(...comResultado, ...semResultado);
 }
@@ -258,6 +263,7 @@ try {
   criarFiltro();
   ligarControles();
   try { criarMapa(); } catch (e) { mapa = undefined; console.error(e); } // a lista funciona sem o mapa
+  $('carregando').remove();
   mostrar();
   enquadrar();
   carregarChuva();
@@ -266,6 +272,8 @@ try {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) mostrar(); });
 } catch (e) {
   console.error(e);
+  $('carregando')?.remove();
+  $('controles').hidden = true;
   $('mapa').hidden = true;
   $('avisos').replaceChildren(el('p', { classe: 'aviso perigo' },
     'Não consegui carregar os dados. Não use esta página para decidir. Veja os boletins oficiais de ',
