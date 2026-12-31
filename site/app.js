@@ -225,7 +225,7 @@ function criarMapa() {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mapa);
   camada = L.markerClusterGroup({
-    maxClusterRadius: 65,
+    maxClusterRadius: 75, // pixels para juntar pontos; com 65, marcador e grupo se cobriam
     iconCreateFunction: iconeDoGrupo,
     animate: false, // com animação, trocar o filtro deixava marcador solto
     showCoverageOnHover: false,
