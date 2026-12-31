@@ -79,15 +79,26 @@ const choveuForte = (c) => estadoDaChuva(leituras[c.id], chuva.limiarMm) === 'RI
 const periodoDaChuva = (c) => leituras[c.id].desdeAColeta ? 'desde a coleta' : `nas últimas ${chuva.janelaHoras} horas`;
 
 function linhaDaChuva(c) {
+  const estado = estadoDaChuva(leituras[c.id], chuva.limiarMm);
   const mm = Math.round(leituras[c.id]?.mm);
   const texto = {
     CONSULTANDO: () => 'consultando a chuva recente…',
     SEM_DADO: () => 'não consegui consultar a chuva recente. Se choveu forte, evite o mar.',
     SEM_CHUVA_FORTE: () => `sem chuva forte ${periodoDaChuva(c)} (cerca de ${mm}\u00a0mm).`,
     RISCO: () => `choveu forte ${periodoDaChuva(c)} (cerca de ${mm}\u00a0mm).`,
-  }[estadoDaChuva(leituras[c.id], chuva.limiarMm)]();
-  return el('li', { classe: choveuForte(c) ? 'risco' : '' }, el('strong', { texto: c.nome }),
-    `: água coletada em ${dataBr(c.coletadoEm)}; ${texto}`);
+  }[estado]();
+  const completo = `: água coletada em ${dataBr(c.coletadoEm)}; ${texto}`;
+  // Texto curto só onde não há alerta; risco e falha na consulta aparecem por extenso.
+  const curto = {
+    CONSULTANDO: 'consultando a chuva…',
+    // "/48 h": sem isso, pareceria a chuva desde a coleta.
+    SEM_CHUVA_FORTE: `sem chuva forte (${mm}\u00a0mm${leituras[c.id]?.desdeAColeta ? '' : `/${chuva.janelaHoras}\u00a0h`})`,
+  }[estado];
+  if (!curto) return el('li', { classe: estado === 'RISCO' ? 'risco' : '' }, el('strong', { texto: c.nome }), completo);
+  return el('li', { classe: 'curta' },
+    // Quem enxerga vê o curto; o leitor de tela pula este e lê o completo.
+    el('span', { ariaHidden: 'true' }, el('strong', { texto: c.nome }), ` · coleta ${dataBr(c.coletadoEm).slice(0, 5)} · ${curto}`),
+    soLeitor(c.nome + completo));
 }
 
 const soLeitor = (texto) => el('span', { classe: 'so-leitor', texto });
