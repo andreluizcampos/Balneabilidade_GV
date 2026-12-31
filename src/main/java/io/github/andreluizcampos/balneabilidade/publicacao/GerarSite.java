@@ -22,6 +22,9 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class GerarSite {
 
+    /** Igual ao FORMATO de site/app.js. Aumente os dois quando a estrutura do dados.json mudar. */
+    static final int FORMATO = 2;
+
     record Fonte(String nome, String url) {}
 
     record PontoDoSite(String codigo, String praia, String bairro, String descricao, Double latitude,
@@ -30,7 +33,7 @@ public class GerarSite {
     record DadosDaCidade(String id, String nome, Fonte fonte, String coletadoEm, String validoAte,
             boolean validadeEstimada, List<PontoDoSite> pontos) {}
 
-    record Dados(List<DadosDaCidade> cidades) {}
+    record Dados(int formato, List<DadosDaCidade> cidades) {}
 
     public static void main(String[] args) throws IOException {
         List<DadosDaCidade> cidades = new ArrayList<>();
@@ -39,7 +42,7 @@ public class GerarSite {
         }
         var json = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
         Path saida = Path.of(args[1]);
-        Files.writeString(saida, json.writeValueAsString(new Dados(cidades)));
+        Files.writeString(saida, json.writeValueAsString(new Dados(FORMATO, cidades)));
         cidades.forEach(c -> System.out.println(
                 c.nome() + ": " + c.pontos().size() + " pontos, válido até " + c.validoAte()));
     }

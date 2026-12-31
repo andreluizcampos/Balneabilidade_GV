@@ -48,6 +48,7 @@ jobs:
       - name: Gera os dados do site
         run: |
           scripts/gerar-site.sh
+          scripts/versionar-site.sh site "$(git rev-parse --short HEAD)"
           rm site/regras.test.mjs site/package.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

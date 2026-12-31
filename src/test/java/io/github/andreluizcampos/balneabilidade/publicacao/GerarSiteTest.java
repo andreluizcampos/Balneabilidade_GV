@@ -70,6 +70,11 @@ class GerarSiteTest {
     }
 
     @Test
+    void aTelaEsperaOMesmoFormato() throws Exception {
+        assertTrue(Files.readString(Path.of("site/app.js")).contains("const FORMATO = " + GerarSite.FORMATO + ";"));
+    }
+
+    @Test
     void semColetaBoaFalha() {
         assertThrows(IllegalStateException.class, () -> GerarSite.gerar(Cidade.VITORIA, new ArquivoDeColetas(pasta)));
     }
