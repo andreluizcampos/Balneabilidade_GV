@@ -46,7 +46,7 @@ public class VitoriaApiParser {
             throw new LayoutInesperadoException("validade implausível: coleta " + coleta + ", validade " + validade);
         }
         pontos.sort(java.util.Comparator.comparing(PontoLido::codigo));
-        return new BoletimLido(Optional.of(coleta), validade, pontos);
+        return new BoletimLido(Optional.of(coleta), validade, false, pontos);
     }
 
     private JsonNode raiz(String resposta) {

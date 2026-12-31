@@ -9,14 +9,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sun.net.httpserver.HttpServer;
 import io.github.andreluizcampos.balneabilidade.coleta.ArquivoDeColetas;
 import io.github.andreluizcampos.balneabilidade.coleta.ClienteHttp;
+import io.github.andreluizcampos.balneabilidade.coleta.Pedido;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +38,7 @@ class ColetarTest {
     private volatile byte[] corpo;
     private volatile int acessos;
     private volatile String agente;
+    private volatile String recebido;
 
     @BeforeEach
     void subirServidor() throws Exception {
@@ -42,6 +47,8 @@ class ColetarTest {
         servidor.createContext("/", troca -> {
             acessos++;
             agente = troca.getRequestHeaders().getFirst("User-Agent");
+            recebido = troca.getRequestMethod() + " " + troca.getRequestHeaders().getFirst("X-Chave") + " "
+                    + new String(troca.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             troca.sendResponseHeaders(codigo, corpo.length);
             troca.getResponseBody().write(corpo);
             troca.close();
@@ -101,10 +108,26 @@ class ColetarTest {
         assertThrows(IllegalArgumentException.class, () -> new ClienteHttp(" ", Duration.ZERO));
     }
 
+    @Test
+    void enviaCorpoECabecalhosQuandoAFonteExige() throws Exception {
+        corpo = Files.readAllBytes(Path.of("src/test/resources/fixtures/vila-velha-2026-12-30.json"));
+        var pedido = new Pedido(endereco(), Optional.of("{\"a\":\"ÇÃO\"}"), Map.of("X-Chave", "abc"));
+        assertTrue(new Coletar(cliente(), Cidade.VILA_VELHA, pedido, arquivo()).executar(DIA_30));
+        assertEquals("POST abc {\"a\":\"ÇÃO\"}", recebido);
+        assertEquals("2026-12-30,2026-12-30T21:00:00Z,ok,2027-01-01,17,2026-12-30.json", ultimaLinha());
+    }
+
     private boolean coletar(Instant agora) throws Exception {
-        var url = URI.create("http://127.0.0.1:" + servidor.getAddress().getPort() + "/");
-        return new Coletar(new ClienteHttp("teste@example.com", Duration.ofMillis(5)), url, arquivo())
-                .executar(agora);
+        var pedido = new Pedido(endereco(), Optional.empty(), Map.of());
+        return new Coletar(cliente(), Cidade.VITORIA, pedido, arquivo()).executar(agora);
+    }
+
+    private URI endereco() {
+        return URI.create("http://127.0.0.1:" + servidor.getAddress().getPort() + "/");
+    }
+
+    private static ClienteHttp cliente() {
+        return new ClienteHttp("teste@example.com", Duration.ofMillis(5));
     }
 
     private ArquivoDeColetas arquivo() {

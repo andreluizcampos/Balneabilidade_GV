@@ -13,7 +13,7 @@ Não avance para o módulo seguinte sem eu pedir.
 
 ## Situação em 30/12/2026
 
-Para lançar logo, a versão 1 saiu sem servidor: GitHub Actions para a coleta e GitHub Pages para o mapa. M0, M1, M2, M4, M5, M7, M8 e M9 foram atendidos por essa rota. Faltam o banco (M3), a API (M6) e Vila Velha (M10). O histórico em `coletas/` pode ser importado quando o banco existir.
+Para lançar logo, a versão 1 saiu sem servidor: GitHub Actions para a coleta e GitHub Pages para o mapa. M0, M1, M2, M4, M5, M7, M8, M9 e M10 (Vila Velha) foram atendidos por essa rota. Faltam o banco (M3) e a API (M6). O histórico em `coletas/` pode ser importado quando o banco existir.
 
 ## Módulos
 

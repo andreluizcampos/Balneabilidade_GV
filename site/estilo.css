@@ -10,6 +10,10 @@ header p { margin: 0 0 .75rem; color: #4a5663; }
 .aviso.perigo { background: #b3261e; color: #fff; font-weight: 600; }
 .aviso.perigo a { color: #fff; }
 .aviso.atencao { background: #ffe9b8; color: #3d2c00; }
+#filtro { display: flex; gap: .5rem; flex-wrap: wrap; }
+#filtro button { padding: .5rem .9rem; border: 1px solid #9fb0bd; border-radius: 2rem; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+#filtro button[aria-pressed=true] { background: #12486b; border-color: #12486b; color: #fff; }
+#filtro button:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
 #legenda { display: flex; flex-wrap: wrap; gap: .35rem 1rem; list-style: none; margin: .75rem 0; padding: 0; font-size: .95rem; }
 #legenda li { display: flex; align-items: center; gap: .4rem; }
 #mapa { height: 50vh; min-height: 20rem; border-radius: .5rem; z-index: 0; }
@@ -19,11 +23,11 @@ header p { margin: 0 0 .75rem; color: #4a5663; }
 .INTERDITADO { background: var(--interditado); }
 .SEM_DADO { background: var(--sem-dado); }
 .marca.vencida { outline: 3px dashed #1b2430; outline-offset: 1px; }
-#boletim { font-size: .95rem; color: #333f4c; }
-#lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-#lista button { width: 100%; height: 100%; display: flex; gap: .7rem; align-items: center; text-align: left; padding: .65rem; border: 1px solid #d3dce3; border-radius: .5rem; background: #fff; color: inherit; font: inherit; cursor: pointer; }
-#lista button:focus-visible, a:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
-#lista small { display: block; color: #4a5663; }
+.boletim { font-size: .95rem; color: #333f4c; }
+#cidades .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+#cidades .lista button { width: 100%; height: 100%; display: flex; gap: .7rem; align-items: center; text-align: left; padding: .65rem; border: 1px solid #d3dce3; border-radius: .5rem; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+#cidades .lista button:focus-visible, a:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+#cidades .lista small { display: block; color: #4a5663; }
 .popup { font-size: .95rem; line-height: 1.4; }
 .popup p { margin: .3rem 0 0; }
 footer { padding-top: 1rem; padding-bottom: 2rem; font-size: .9rem; color: #333f4c; }

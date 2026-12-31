@@ -10,10 +10,12 @@ import java.util.stream.Collectors;
  * O que foi lido de uma fonte de boletim.
  *
  * @param coletadoEm dia em que a água foi coletada, se a fonte informar
- * @param validoAte  último dia de validade informado pela prefeitura
+ * @param validoAte  último dia de validade
+ * @param validadeEstimada verdadeiro se a prefeitura não informa a validade e o prazo é nosso
  * @param pontos     pontos na ordem da fonte
  */
-public record BoletimLido(Optional<LocalDate> coletadoEm, LocalDate validoAte, List<PontoLido> pontos) {
+public record BoletimLido(Optional<LocalDate> coletadoEm, LocalDate validoAte,
+        boolean validadeEstimada, List<PontoLido> pontos) {
     public BoletimLido {
         pontos = List.copyOf(pontos);
     }

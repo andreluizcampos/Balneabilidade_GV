@@ -4,7 +4,7 @@ Agregador de balneabilidade das praias de Vitória e Vila Velha (ES). Coleta os 
 
 **Site:** https://andreluizcampos.github.io/Balneabilidade_GV/
 
-**Status:** versão inicial, só com Vitória. Vila Velha depende de confirmar o formato do boletim.
+**Status:** no ar com Vitória (27 pontos) e Vila Velha (17 pontos).
 
 ## Por que existe
 
@@ -14,7 +14,7 @@ Cada prefeitura publica seu boletim num formato e num dia diferente, e só o da 
 
 - [x] Coleta diária dos boletins, com o original arquivado
 - [x] Parser de Vitória
-- [ ] Parser de Vila Velha
+- [x] Parser de Vila Velha
 - [x] Histórico imutável por ponto
 - [ ] API de leitura
 - [x] Mapa com os pontos, marcando dado vencido
@@ -60,7 +60,7 @@ publicacao/    coleta do dia e geração dos dados do site
 | Cidade | Divulgação | Formato |
 |---|---|---|
 | Vitória | semanal | JSON (dados abertos) |
-| Vila Velha | semanal, sextas | a confirmar |
+| Vila Velha | semanal, sextas | JSON (painel público em Power BI) |
 | Open-Meteo | contínua | JSON |
 
 Dados de balneabilidade são públicos e pertencem às prefeituras. Classificação conforme a Resolução CONAMA 274/2000.
@@ -70,6 +70,7 @@ Dados de balneabilidade são públicos e pertencem às prefeituras. Classificaç
 - **Original arquivado a cada coleta.** A fonte pode mudar de formato sem avisar; com o bruto guardado, dá para reprocessar.
 - **Testes de parser leem fixtures em `src/test/resources/fixtures/`**, nunca a rede.
 - **Histórico imutável.** Boletim novo gera registros novos; nada é sobrescrito.
+- **Vila Velha não informa validade.** O site considera o boletim por 11 dias a partir da coleta e avisa que o prazo é estimado.
 - **Na dúvida, `SEM_DADO`.** Nunca inferir classificação.
 - **Aviso de chuva acompanha a classificação oficial, nunca a substitui.**
 - **Uma coleta por dia por cidade**, sem paralelismo, com User-Agent identificado.

@@ -28,7 +28,7 @@ public class VitoriaParser {
                 .toList();
 
         PadraoVitoria.conferir(pontos);
-        return new BoletimLido(Optional.empty(), validoAte, pontos); // a página não traz a data da coleta
+        return new BoletimLido(Optional.empty(), validoAte, false, pontos); // a página não traz a data da coleta
     }
 
     private static LocalDate lerValidade(Document pagina) {

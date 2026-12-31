@@ -1,7 +1,6 @@
 package io.github.andreluizcampos.balneabilidade.coleta;
 
 import java.io.IOException;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -27,11 +26,15 @@ public class ClienteHttp {
         this.esperaInicial = esperaInicial;
     }
 
-    public byte[] baixar(URI endereco) throws FalhaDeColetaException, InterruptedException {
-        HttpRequest pedido = HttpRequest.newBuilder(endereco)
+    public byte[] baixar(Pedido oQue) throws FalhaDeColetaException, InterruptedException {
+        HttpRequest.Builder montagem = HttpRequest.newBuilder(oQue.endereco())
                 .timeout(Duration.ofSeconds(30))
-                .header("User-Agent", identificacao)
-                .build();
+                .header("User-Agent", identificacao);
+        oQue.cabecalhos().forEach(montagem::header);
+        oQue.corpoJson().ifPresent(corpo -> montagem
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(corpo)));
+        HttpRequest pedido = montagem.build();
         String motivo = "";
         Duration espera = esperaInicial;
         for (int i = 1; i <= TENTATIVAS; i++) {

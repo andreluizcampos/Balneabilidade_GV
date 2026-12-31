@@ -95,7 +95,7 @@ docker compose up -d             # sobe o PostgreSQL
 set -a; source .env; set +a   # exporta o .env para o flyway:migrate
 ./mvnw flyway:migrate            # aplica migrações
 node --test site/regras.test.mjs # testa as regras da tela
-scripts/coletar.sh               # coleta Vitória, no máximo uma vez por dia (precisa de CONTATO_COLETA)
+scripts/coletar.sh               # coleta as duas cidades, no máximo uma vez por dia (precisa de CONTATO_COLETA)
 scripts/gerar-site.sh            # gera site/dados.json com a última coleta boa
 scripts/ler-boletim.sh           # mostra os pontos da última coleta (aceita um arquivo)
 python3 -m http.server -d site   # abre o site em http://localhost:8000
@@ -153,12 +153,16 @@ Testes de parser leem **fixtures salvas em arquivo**, nunca a internet. Teste qu
 - Laudos e série histórica em `sistemas.vitoria.es.gov.br/docOficial/?atalho=DocsSemmam`, ainda não explorado.
 - Divulgação semanal.
 
-### Vila Velha — a verificar
+### Vila Velha — verificada em 30/12/2026
 
-- 17 pontos, entre Ponta da Fruta e o Morro do Moreno.
+- **Fonte usada:** os dados do painel público em Power BI de `novo.vilavelha.es.gov.br/dashboards/balneabilidade.aspx`, com a mesma consulta que o painel faz ao abrir.
+- Traz, por ponto: número, local, classificação, coordenadas e **data da coleta**. Não traz bairro nem validade.
+- 17 pontos, numerados de 1 a 17: 15 praias e 2 lagoas.
+- Situações: `PRÓPRIA` e `Sist. Imprópria` (sistematicamente imprópria, coleta mensal), que vira `IMPROPRIO`.
+- **Validade estimada por nós:** 11 dias a partir da coleta, quando já deveria ter saído o boletim seguinte. A tela avisa que o prazo é do site.
+- A chave do painel e o `modelId` ficam em `Cidade.java`. Se a prefeitura republicar o painel, a coleta falha e é preciso atualizá-los.
+- O portal `www.vilavelha.es.gov.br` recusa acesso automatizado (403). Não contornar.
 - Coleta às segundas, divulgação às sextas.
-- Em 29/12/2026 o site respondeu 403 ao acesso automatizado. Não contornar. Falta confirmar se o boletim é texto ou imagem.
-- Se for imagem, **não tente OCR na versão 1**: registre a limitação e lance só com Vitória.
 
 ### Open-Meteo
 
@@ -184,7 +188,7 @@ Nunca sobrescreva uma medição. Boletim novo gera medições novas; o históric
 
 ## 9. Regras de domínio
 
-- **Vencido:** a data de hoje passou de `Boletim.validoAte`. Dado vencido nunca é apresentado como próprio.
+- **Vencido:** a data de hoje passou de `Boletim.validoAte`. Cada cidade vence por conta própria. Dado vencido nunca é apresentado como próprio.
 - **Sem dado:** falha de coleta, ponto ausente no boletim ou parser inseguro. Melhor `SEM_DADO` do que um chute.
 - **Risco de chuva:** se choveu acima do limiar nas últimas 24 ou 48 horas após a data de coleta, o ponto recebe um aviso. O aviso **acompanha** a classificação oficial, nunca a substitui.
 - O limiar de chuva é parâmetro de configuração (`site/config.js`), não número solto no código.
