@@ -95,7 +95,7 @@ docker compose up -d             # sobe o PostgreSQL
 set -a; source .env; set +a   # exporta o .env para o flyway:migrate
 ./mvnw flyway:migrate            # aplica migrações
 node --test site/regras.test.mjs # testa as regras da tela
-scripts/coletar.sh               # coleta as duas cidades, no máximo uma vez por dia (precisa de CONTATO_COLETA)
+scripts/coletar.sh               # coleta todas as cidades, no máximo uma vez por dia (precisa de CONTATO_COLETA)
 scripts/gerar-site.sh            # gera site/dados.json com a última coleta boa
 scripts/ler-boletim.sh           # mostra os pontos da última coleta (aceita um arquivo)
 python3 -m http.server -d site   # abre o site em http://localhost:8000
@@ -163,6 +163,17 @@ Testes de parser leem **fixtures salvas em arquivo**, nunca a internet. Teste qu
 - A chave do painel e o `modelId` ficam em `Cidade.java`. Se a prefeitura republicar o painel, a coleta falha e é preciso atualizá-los.
 - O portal `www.vilavelha.es.gov.br` recusa acesso automatizado (403). Não contornar.
 - Coleta às segundas, divulgação às sextas.
+
+### Serra — verificada em 30/12/2026
+
+- **Fonte usada:** camada "Balneabilidade Atual" do mapa oficial: `mapas.serra.es.gov.br/server/rest/services/BALNEABILIDADE_ATUAL/FeatureServer/0/query`.
+- **Armadilha:** a camada mistura 29 pontos atuais com 22 abandonados em 2022, quase todos "PRÓPRIO". Usar só os da coleta mais recente e exigir os 29.
+- Traz a data da coleta, mas não a validade: estimamos 11 dias, igual à prática da prefeitura (coleta na segunda, validade até a sexta da semana seguinte).
+
+### Guarapari — fora do mapa
+
+- Boletim mensal em PDF; em 30/12/2026 o mais novo era de outubro. O `robots.txt` proíbe robôs em `/uploads`, onde ficam os PDFs. Não contornar.
+- Aparece no site só como aviso com link. Para entrar no mapa, é preciso autorização da prefeitura ou outra fonte.
 
 ### Open-Meteo
 
@@ -239,7 +250,7 @@ Além disso:
 
 **Entra:** coleta diária, normalização das cidades, histórico, mapa com pontos coloridos, marca de vencido, aviso de chuva.
 
-**Não entra:** conta de usuário, notificação, Serra, Guarapari, estatística histórica elaborada.
+**Não entra:** conta de usuário, notificação, estatística histórica elaborada. Serra entrou por decisão do André em 30/12/2026; Guarapari, só como aviso.
 
 Pedido fora disso: avise em uma linha e siga o que o André decidir.
 

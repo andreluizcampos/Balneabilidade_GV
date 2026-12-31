@@ -38,7 +38,7 @@ const link = (url, texto) => el('a', { href: url, texto });
 
 function textoDaValidade(c) {
   return c.validadeEstimada
-    ? `A prefeitura não informa a validade; este site considera o boletim até ${dataBr(c.validoAte)}.`
+    ? `Os dados da prefeitura não trazem a validade; este site considera o boletim até ${dataBr(c.validoAte)}.`
     : `Boletim válido até ${dataBr(c.validoAte)}.`;
 }
 
@@ -194,6 +194,7 @@ try {
   $('mapa').hidden = true;
   $('avisos').replaceChildren(el('p', { classe: 'aviso perigo' },
     'Não consegui carregar os dados. Não use esta página para decidir. Veja os boletins oficiais de ',
-    link('https://www.vitoria.es.gov.br/balneabilidade.php', 'Vitória'), ' e ',
-    link('https://novo.vilavelha.es.gov.br/dashboards/balneabilidade.aspx', 'Vila Velha'), '.'));
+    link('https://www.vitoria.es.gov.br/balneabilidade.php', 'Vitória'), ', ',
+    link('https://novo.vilavelha.es.gov.br/dashboards/balneabilidade.aspx', 'Vila Velha'), ' e ',
+    link('https://www.serra.es.gov.br/pagina/balneabilidade-das-praias', 'Serra'), '.'));
 }
