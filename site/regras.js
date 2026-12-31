@@ -51,6 +51,22 @@ export function chuvaAcumulada(horas, mm, coletadoEm) {
   return total;
 }
 
+/**
+ * Resume a chuva de uma cidade. leitura: undefined enquanto a consulta não voltou; null se falhou;
+ * senão { mm: chuva somada, desdeAColeta: a consulta alcança o dia da coleta? }.
+ * Só há 'SEM_CHUVA_FORTE' com medida de verdade: falha nunca vira notícia boa.
+ */
+export function estadoDaChuva(leitura, limiarMm) {
+  if (leitura === undefined) return 'CONSULTANDO';
+  if (typeof leitura?.mm !== 'number') return 'SEM_DADO';
+  return leitura.mm >= limiarMm ? 'RISCO' : 'SEM_CHUVA_FORTE';
+}
+
+/** A consulta começa antes (ou no início) do dia da coleta? Se não, só dá para falar da janela consultada. */
+export function alcancaAColeta(horas, coletadoEm) {
+  return DATA.test(coletadoEm ?? '') && horas?.[0] <= `${coletadoEm}T00:00`;
+}
+
 export function dataBr(iso) {
   return DATA.test(iso ?? '') ? iso.split('-').reverse().join('/') : 'não informada';
 }

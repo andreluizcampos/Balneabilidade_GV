@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agoraConfiavel, chuvaAcumulada, contarSituacoes, dataBr, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 test('o dia vira à meia-noite de Vitória, não de Londres', () => {
   assert.equal(hojeEmVitoria(new Date('2027-01-07T02:59:59Z')), '2027-01-06');
@@ -34,6 +34,21 @@ test('chuva: ignora o que caiu antes da coleta e não chuta quando falta dado', 
   assert.equal(chuvaAcumulada(horas, [50, null, 6], '2026-12-28'), null);
   assert.equal(chuvaAcumulada([], [], null), null);
   assert.equal(chuvaAcumulada(undefined, undefined, null), null);
+});
+
+test('chuva: só dá notícia boa com medida de verdade', () => {
+  assert.equal(estadoDaChuva(undefined, 10), 'CONSULTANDO');
+  assert.equal(estadoDaChuva(null, 10), 'SEM_DADO');
+  assert.equal(estadoDaChuva({ mm: null }, 10), 'SEM_DADO');
+  assert.equal(estadoDaChuva({ mm: 9.9 }, 10), 'SEM_CHUVA_FORTE');
+  assert.equal(estadoDaChuva({ mm: 10 }, 10), 'RISCO');
+});
+
+test('chuva: só fala "desde a coleta" se a consulta alcança o dia da coleta', () => {
+  assert.equal(alcancaAColeta(['2026-12-28T00:00'], '2026-12-28'), true);
+  assert.equal(alcancaAColeta(['2026-12-28T22:00'], '2026-12-28'), false);
+  assert.equal(alcancaAColeta(undefined, '2026-12-28'), false);
+  assert.equal(alcancaAColeta(['2026-12-28T00:00'], null), false);
 });
 
 test('contagem: situação desconhecida conta como sem dado, nunca como própria', () => {

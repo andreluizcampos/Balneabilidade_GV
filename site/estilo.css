@@ -40,3 +40,7 @@ footer { padding-top: 1rem; padding-bottom: 2rem; font-size: .9rem; color: #333f
 .grupo .vencida { outline: 2px dashed #1b2430; outline-offset: -2px; }
 /* Fora da vista, mas lido pelo leitor de tela. */
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Chuva por cidade: uma linha cada, sempre visível; o risco ganha a mesma cor do aviso do topo. */
+#chuva { list-style: none; margin: 0 0 .75rem; padding: 0; font-size: .95rem; }
+#chuva li { padding: .2rem .5rem; border-left: 4px solid #9fb0bd; margin-bottom: .25rem; }
+#chuva li.risco { border-left-color: #8a5a00; background: #ffe9b8; color: #3d2c00; }

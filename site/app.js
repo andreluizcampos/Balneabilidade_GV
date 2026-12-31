@@ -1,5 +1,5 @@
 import { chuva } from './config.js';
-import { agoraConfiavel, chuvaAcumulada, contarSituacoes, dataBr, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 const SITUACOES = {
   PROPRIO: { simbolo: '✓', nome: 'Próprio para banho' },
@@ -28,7 +28,7 @@ const marca = (situacao, vencido) => el('span', {
 
 let cidades, deslocamentoDoRelogio = 0, mapa, camada, ultimoEstado;
 let escolhida = 'todas';
-const milimetros = {}; // id da cidade -> mm; null se a consulta falhou; ausente enquanto carrega
+const leituras = {}; // id da cidade -> { mm, desdeAColeta }; null se a consulta falhou; ausente enquanto carrega
 
 function nomeDaSituacao(situacao, vencido) {
   return SITUACOES[situacao].nome + (vencido && situacao !== 'SEM_DADO' ? ' (boletim vencido)' : '');
@@ -53,7 +53,6 @@ function textoDaValidade(c) {
 const visiveis = () => cidades.filter((c) => escolhida === 'todas' || c.id === escolhida);
 
 function avisosDaCidade(c, vencido) {
-  const mm = milimetros[c.id];
   const avisos = [];
   if (vencido) {
     avisos.push(el('p', { classe: 'aviso perigo' },
@@ -62,16 +61,27 @@ function avisosDaCidade(c, vencido) {
   }
   if (choveuForte(c)) {
     avisos.push(el('p', { classe: 'aviso atencao', texto:
-      `${c.nome}: choveu cerca de ${Math.round(mm)} mm nas últimas ${chuva.janelaHoras} horas. `
+      `${c.nome}: choveu cerca de ${Math.round(leituras[c.id].mm)} mm ${periodoDaChuva(c)}. `
       + 'A chuva leva esgoto e sujeira para o mar: a água pode estar pior do que o boletim diz.' }));
-  } else if (mm === null) {
-    avisos.push(el('p', { classe: 'aviso', texto:
-      `${c.nome}: não consegui consultar a chuva recente. Se choveu forte, evite o mar.` }));
   }
   return avisos;
 }
 
-const choveuForte = (c) => typeof milimetros[c.id] === 'number' && milimetros[c.id] >= chuva.limiarMm;
+const choveuForte = (c) => estadoDaChuva(leituras[c.id], chuva.limiarMm) === 'RISCO';
+
+const periodoDaChuva = (c) => leituras[c.id].desdeAColeta ? 'desde a coleta' : `nas últimas ${chuva.janelaHoras} horas`;
+
+// Uma linha de chuva por cidade, sempre presente. Fala só da chuva: não muda a situação de nenhum ponto.
+function linhaDaChuva(c) {
+  const mm = Math.round(leituras[c.id]?.mm);
+  const texto = {
+    CONSULTANDO: () => 'consultando a chuva recente…',
+    SEM_DADO: () => 'não consegui consultar a chuva recente. Se choveu forte, evite o mar.',
+    SEM_CHUVA_FORTE: () => `sem chuva forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
+    RISCO: () => `choveu forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
+  }[estadoDaChuva(leituras[c.id], chuva.limiarMm)]();
+  return el('li', { classe: choveuForte(c) ? 'risco' : '' }, el('strong', { texto: c.nome }), `: ${texto}`);
+}
 
 // Texto que só o leitor de tela lê (a classe esconde da vista sem tirar da página).
 const soLeitor = (texto) => el('span', { classe: 'so-leitor', texto });
@@ -134,7 +144,7 @@ function itemDaLista(p, c, vencido) {
 
 function mostrar() {
   const hoje = hojeEmVitoria(new Date(Date.now() + deslocamentoDoRelogio));
-  const estado = JSON.stringify([hoje, milimetros, escolhida]);
+  const estado = JSON.stringify([hoje, leituras, escolhida]);
   if (estado === ultimoEstado) return; // não fecha o balão aberto à toa
   ultimoEstado = estado;
 
@@ -150,6 +160,7 @@ function mostrar() {
       el('ul', { classe: 'lista' }, ...c.pontos.map((p) => itemDaLista(p, c, vencido))));
   });
   $('avisos').replaceChildren(...avisos);
+  $('chuva').replaceChildren(...visiveis().map(linhaDaChuva));
   $('cidades').replaceChildren(...secoes);
 }
 
@@ -198,10 +209,12 @@ async function carregarChuva() {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const respostas = [await r.json()].flat(); // um local: objeto; vários: lista na mesma ordem
     cidades.forEach((c, i) => {
-      milimetros[c.id] = chuvaAcumulada(respostas[i]?.hourly?.time, respostas[i]?.hourly?.precipitation, c.coletadoEm);
+      const { time: horas, precipitation } = respostas[i]?.hourly ?? {};
+      const mm = chuvaAcumulada(horas, precipitation, c.coletadoEm);
+      leituras[c.id] = mm === null ? null : { mm, desdeAColeta: alcancaAColeta(horas, c.coletadoEm) };
     });
   } catch {
-    ids.forEach((id) => { milimetros[id] = null; });
+    ids.forEach((id) => { leituras[id] = null; });
   }
   mostrar();
 }
