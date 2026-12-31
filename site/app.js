@@ -156,7 +156,7 @@ function anunciar(id, texto) {
 
 function mostrarPlaca(total) {
   const cidade = cidades.find((c) => c.id === escolhida)?.nome ?? 'todas as cidades';
-  const nova = [el('h2', { texto: `Hoje: ${cidade}` }), el('ul', {}, ...linhasDoResumo(total).map((l) =>
+  const nova = [el('h2', { texto: `Último boletim: ${cidade}` }), el('ul', {}, ...linhasDoResumo(total).map((l) =>
     el('li', {}, bandeira(l.situacao, false), el('strong', { texto: String(l.n) }), ` ${l.texto}`)))];
   if ($('resumo').textContent !== nova.map((e) => e.textContent).join('')) $('resumo').replaceChildren(...nova);
 }
