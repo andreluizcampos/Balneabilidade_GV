@@ -1,5 +1,5 @@
 import { chuva } from './config.js';
-import { agoraConfiavel, chuvaAcumulada, dataBr, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, chuvaAcumulada, contarSituacoes, dataBr, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 const SITUACOES = {
   PROPRIO: { simbolo: '✓', nome: 'Próprio para banho' },
@@ -73,13 +73,36 @@ function avisosDaCidade(c, vencido) {
 
 const choveuForte = (c) => typeof milimetros[c.id] === 'number' && milimetros[c.id] >= chuva.limiarMm;
 
+// Texto que só o leitor de tela lê (a classe esconde da vista sem tirar da página).
+const soLeitor = (texto) => el('span', { classe: 'so-leitor', texto });
+
+// Pontos colados viram um grupo que mostra quantos há de cada situação, com o alerta primeiro:
+// um grupo com ponto impróprio nunca aparece como se fosse todo próprio.
+function iconeDoGrupo(grupo) {
+  const opcoes = grupo.getAllChildMarkers().map((m) => m.options);
+  const total = Object.entries(contarSituacoes(opcoes.map((o) => o.situacao))).filter(([, n]) => n > 0);
+  return L.divIcon({
+    className: '', // sem o quadrado branco padrão do Leaflet
+    iconSize: [0, 0], // o tamanho vem do conteúdo; o CSS centraliza no ponto
+    html: el('span', { classe: 'grupo' },
+      soLeitor(`Grupo de ${opcoes.length} pontos: ${total.map(([s, n]) => `${n} ${SITUACOES[s].nome}`).join(', ')}. Ampliar.`),
+      ...total.map(([s, n]) => el('span', {
+        classe: `${s}${opcoes.some((o) => o.situacao === s && o.vencido) && s !== 'SEM_DADO' ? ' vencida' : ''}`,
+        texto: `${SITUACOES[s].simbolo} ${n}`, ariaHidden: 'true',
+      }))),
+  });
+}
+
 function criarMarcador(p, c, situacao, vencido) {
   if (!mapa || typeof p.latitude !== 'number' || typeof p.longitude !== 'number') return undefined;
   return L.marker([p.latitude, p.longitude], {
-    icon: L.divIcon({ className: '', html: marca(situacao, vencido), iconSize: [28, 28] }),
+    icon: L.divIcon({
+      className: '', iconSize: [28, 28],
+      html: el('span', {}, marca(situacao, vencido), soLeitor(`${tituloDoPonto(p)}, ${c.nome}: ${nomeDaSituacao(situacao, vencido)}`)),
+    }),
+    situacao, vencido, // guardados no marcador para o ícone do grupo contar
     // Onde os pontos se sobrepõem, o alerta fica por cima do verde.
     zIndexOffset: { INTERDITADO: 3000, IMPROPRIO: 3000, SEM_DADO: 1500 }[situacao] ?? 0,
-    alt: `${c.nome}, ponto ${p.codigo}, ${p.praia}: ${nomeDaSituacao(situacao, vencido)}`,
   }).bindPopup(el('div', { classe: 'popup' },
     el('strong', { texto: tituloDoPonto(p) }),
     el('p', {}, selo(situacao, vencido)),
@@ -87,19 +110,20 @@ function criarMarcador(p, c, situacao, vencido) {
     ...(p.descricao ? [el('p', { texto: p.descricao })] : []),
     ...(choveuForte(c) ? [el('p', { texto: '⚠ Choveu nos últimos dias: a água pode estar pior.' })] : []),
     el('p', {}, `Água coletada em ${dataBr(c.coletadoEm)}. ${textoDaValidade(c)} Fonte: `,
-      link(c.fonte.url, c.fonte.nome), '.'))).addTo(camada);
+      link(c.fonte.url, c.fonte.nome), '.')), { maxWidth: 230 }); // cabe no mapa de um celular de 375 px
 }
 
 function itemDaLista(p, c, vencido) {
   const situacao = situacaoExibida(p, vencido);
   const marcador = criarMarcador(p, c, situacao, vencido);
+  if (marcador) camada.addLayer(marcador);
   return el('li', {}, el('button', {
     type: 'button',
     onclick: () => {
       if (!marcador) return;
       $('mapa').scrollIntoView({ block: 'center' });
-      mapa.setView(marcador.getLatLng(), 16);
-      marcador.openPopup();
+      // Abre o grupo onde o ponto estiver escondido e só então mostra o balão.
+      camada.zoomToShowLayer(marcador, () => marcador.openPopup());
     },
   },
   el('strong', { texto: tituloDoPonto(p) }),
@@ -153,7 +177,11 @@ function criarMapa() {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mapa);
-  camada = L.layerGroup().addTo(mapa);
+  camada = L.markerClusterGroup({
+    maxClusterRadius: 65, // distância em pixels para juntar pontos: cerca de meia largura do ícone do grupo
+    iconCreateFunction: iconeDoGrupo, // desenho do grupo (o padrão mostraria só o total)
+    showCoverageOnHover: false, // não desenha a área do grupo ao passar o mouse
+  }).addTo(mapa);
   enquadrar();
 }
 

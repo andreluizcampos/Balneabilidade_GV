@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agoraConfiavel, chuvaAcumulada, dataBr, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, chuvaAcumulada, contarSituacoes, dataBr, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 test('o dia vira à meia-noite de Vitória, não de Londres', () => {
   assert.equal(hojeEmVitoria(new Date('2027-01-07T02:59:59Z')), '2027-01-06');
@@ -34,6 +34,11 @@ test('chuva: ignora o que caiu antes da coleta e não chuta quando falta dado', 
   assert.equal(chuvaAcumulada(horas, [50, null, 6], '2026-12-28'), null);
   assert.equal(chuvaAcumulada([], [], null), null);
   assert.equal(chuvaAcumulada(undefined, undefined, null), null);
+});
+
+test('contagem: situação desconhecida conta como sem dado, nunca como própria', () => {
+  assert.deepEqual(contarSituacoes(['PROPRIO', 'PROPRIO', 'INTERDITADO', 'NOVA']),
+    { INTERDITADO: 1, IMPROPRIO: 0, SEM_DADO: 1, PROPRIO: 2 });
 });
 
 test('data em formato brasileiro', () => {

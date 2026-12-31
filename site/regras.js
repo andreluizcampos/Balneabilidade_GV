@@ -28,6 +28,13 @@ export function situacaoExibida(ponto, vencido) {
   return CONHECIDAS.includes(s) && !(vencido && s === 'PROPRIO') ? s : 'SEM_DADO';
 }
 
+/** Quantos pontos há em cada situação exibida: ['PROPRIO', 'PROPRIO', 'IMPROPRIO'] -> { PROPRIO: 2, IMPROPRIO: 1, ... }. */
+export function contarSituacoes(situacoes) {
+  const total = { INTERDITADO: 0, IMPROPRIO: 0, SEM_DADO: 0, PROPRIO: 0 };
+  for (const s of situacoes) total[s in total ? s : 'SEM_DADO']++;
+  return total;
+}
+
 /**
  * Soma a chuva das últimas horas, sem contar o que caiu antes do dia da coleta da água.
  * horas: ["2026-12-30T18:00", ...] em horário de Vitória; mm: mesma ordem.
