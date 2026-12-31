@@ -1,5 +1,5 @@
 import { chuva } from './config.js';
-import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 const SITUACOES = {
   PROPRIO: { simbolo: '✓', nome: 'Próprio para banho' },
@@ -159,6 +159,9 @@ function mostrar() {
         link(c.fonte.url, c.fonte.nome), '.'),
       el('ul', { classe: 'lista' }, ...c.pontos.map((p) => itemDaLista(p, c, vencido))));
   });
+  // Conta a situação exibida (já com o vencimento aplicado) de todos os pontos das cidades escolhidas.
+  $('resumo').textContent = fraseDoResumo(contarSituacoes(visiveis()
+    .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje))))));
   $('avisos').replaceChildren(...avisos);
   $('chuva').replaceChildren(...visiveis().map(linhaDaChuva));
   $('cidades').replaceChildren(...secoes);

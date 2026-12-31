@@ -35,6 +35,17 @@ export function contarSituacoes(situacoes) {
   return total;
 }
 
+/** Frase do topo a partir da contagem. "Sem dado" só aparece quando existe, e nunca é somado aos próprios. */
+export function fraseDoResumo(total) {
+  const parte = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  return `Hoje: ${[
+    parte(total.PROPRIO, 'ponto próprio', 'pontos próprios'),
+    parte(total.IMPROPRIO, 'impróprio', 'impróprios'),
+    parte(total.INTERDITADO, 'interditado', 'interditados'),
+    ...(total.SEM_DADO ? [`${total.SEM_DADO} sem dado atual`] : []),
+  ].join(', ')}.`;
+}
+
 /**
  * Soma a chuva das últimas horas, sem contar o que caiu antes do dia da coleta da água.
  * horas: ["2026-12-30T18:00", ...] em horário de Vitória; mm: mesma ordem.

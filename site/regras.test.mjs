@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 test('o dia vira à meia-noite de Vitória, não de Londres', () => {
   assert.equal(hojeEmVitoria(new Date('2027-01-07T02:59:59Z')), '2027-01-06');
@@ -54,6 +54,13 @@ test('chuva: só fala "desde a coleta" se a consulta alcança o dia da coleta', 
 test('contagem: situação desconhecida conta como sem dado, nunca como própria', () => {
   assert.deepEqual(contarSituacoes(['PROPRIO', 'PROPRIO', 'INTERDITADO', 'NOVA']),
     { INTERDITADO: 1, IMPROPRIO: 0, SEM_DADO: 1, PROPRIO: 2 });
+});
+
+test('resumo: singular, plural e sem dado à parte', () => {
+  assert.equal(fraseDoResumo({ PROPRIO: 1, IMPROPRIO: 2, INTERDITADO: 0, SEM_DADO: 0 }),
+    'Hoje: 1 ponto próprio, 2 impróprios, 0 interditados.');
+  assert.equal(fraseDoResumo({ PROPRIO: 0, IMPROPRIO: 1, INTERDITADO: 1, SEM_DADO: 20 }),
+    'Hoje: 0 pontos próprios, 1 impróprio, 1 interditado, 20 sem dado atual.');
 });
 
 test('data em formato brasileiro', () => {

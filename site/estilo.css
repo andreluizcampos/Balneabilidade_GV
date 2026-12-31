@@ -44,3 +44,5 @@ footer { padding-top: 1rem; padding-bottom: 2rem; font-size: .9rem; color: #333f
 #chuva { list-style: none; margin: 0 0 .75rem; padding: 0; font-size: .95rem; }
 #chuva li { padding: .2rem .5rem; border-left: 4px solid #9fb0bd; margin-bottom: .25rem; }
 #chuva li.risco { border-left-color: #8a5a00; background: #ffe9b8; color: #3d2c00; }
+/* Resumo do dia: a frase com a contagem de cada situação. */
+#resumo { margin: 0 0 .5rem; font-size: 1.15rem; font-weight: 700; }
