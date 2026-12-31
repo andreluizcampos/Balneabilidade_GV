@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,7 +40,7 @@ class VitoriaParserTest {
     @Test
     void leTodosOsCamposDoPonto() {
         assertEquals(new PontoLido("01A", 430, Situacao.PROPRIO, "Praia de Camburi", "Jardim Camburi",
-                "Próximo ao Viaduto Araceli Cabreira Crespo"), parser.ler(pagina).pontos().getFirst());
+                "Próximo ao Viaduto Araceli Cabreira Crespo", Optional.empty()), parser.ler(pagina).pontos().getFirst());
     }
 
     @Test

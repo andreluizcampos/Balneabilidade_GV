@@ -35,4 +35,4 @@ build/
 ### Projeto ###
 .env
 /Diretrizes/
-/coletas/**/.*
+/site/dados.json

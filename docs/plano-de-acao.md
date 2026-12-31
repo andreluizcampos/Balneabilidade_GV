@@ -11,6 +11,10 @@ Começando pelo M0 em modo vibe: monte o esqueleto do projeto.
 Não avance para o módulo seguinte sem eu pedir.
 ```
 
+## Situação em 30/12/2026
+
+Para lançar logo, a versão 1 saiu sem servidor: GitHub Actions para a coleta e GitHub Pages para o mapa. M0, M1, M2, M4, M5, M7, M8 e M9 foram atendidos por essa rota. Faltam o banco (M3), a API (M6) e Vila Velha (M10). O histórico em `coletas/` pode ser importado quando o banco existir.
+
 ## Módulos
 
 | # | Módulo | O que entrega | Pronto quando | Modo sugerido |

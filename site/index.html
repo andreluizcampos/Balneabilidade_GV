@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Balneabilidade GV: posso entrar no mar em Vitória?</title>
+  <meta name="description" content="Situação de banho das praias de Vitória (ES) num mapa, com a data da coleta e aviso de boletim vencido.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
+  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <h1>Posso entrar no mar?</h1>
+    <p>Praias de Vitória (ES)</p>
+  </header>
+  <main>
+    <div id="avisos" aria-live="polite"><p class="aviso">Carregando o boletim…</p></div>
+    <ul id="legenda" aria-label="Legenda"></ul>
+    <div id="mapa" role="region" aria-label="Mapa dos pontos"></div>
+    <p id="boletim"></p>
+    <h2>Todos os pontos</h2>
+    <ul id="lista"></ul>
+    <noscript><p class="aviso perigo">Esta página precisa de JavaScript. Consulte o <a href="https://www.vitoria.es.gov.br/balneabilidade.php">boletim da Prefeitura de Vitória</a>.</p></noscript>
+  </main>
+  <footer>
+    <p><strong>Site independente, sem vínculo com as prefeituras.</strong> A informação oficial é a do município: <a href="https://www.vitoria.es.gov.br/balneabilidade.php">boletim da Prefeitura de Vitória</a>.</p>
+    <p>Mesmo em ponto próprio, evite o mar nas 24 horas depois de chuva forte e perto de saídas de esgoto ou canais.</p>
+    <p>Chuva: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), estimativa por modelo. <a href="https://github.com/andreluizcampos/Balneabilidade_GV">Código aberto no GitHub</a>.</p>
+  </footer>
+  <script src="leaflet/leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

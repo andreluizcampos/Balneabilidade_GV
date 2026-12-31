@@ -1,0 +1,59 @@
+# Todo dia: coleta o boletim, guarda no repositório e publica o site.
+name: Coleta e site
+on:
+  schedule:
+    - cron: '17 21 * * *' # 18h17 em Vitória
+  push:
+    branches: [main]
+  workflow_dispatch: # botão "Run workflow"; o próprio programa limita a uma coleta por dia
+permissions:
+  contents: write # commit da coleta
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - name: Testes
+        run: |
+          ./mvnw -B test
+          node --test site/regras.test.mjs
+      - name: Coleta do dia
+        id: coleta
+        if: github.event_name != 'push'
+        continue-on-error: true # se falhar, o site segue com o último boletim bom
+        env:
+          CONTATO_COLETA: ${{ secrets.CONTATO_COLETA }}
+        run: scripts/coletar.sh
+      - name: Guarda a coleta no repositório
+        if: github.event_name != 'push'
+        run: |
+          git add coletas
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Coleta de Vitória em $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Gera os dados do site
+        run: |
+          scripts/gerar-site.sh
+          rm site/regras.test.mjs site/package.json
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - uses: actions/deploy-pages@v5
+        id: publicacao
+      - name: Avisa se a coleta falhou # deixa a execução vermelha; o GitHub manda e-mail
+        if: steps.coleta.outcome == 'failure'
+        run: echo "::error::A coleta de hoje falhou; o site continua com o último boletim bom." && exit 1

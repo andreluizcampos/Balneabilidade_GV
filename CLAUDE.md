@@ -73,8 +73,12 @@ src/main/java/.../
   repositorio/ # acesso ao banco
   api/         # controllers REST
   agendamento/ # tarefa diária
+  publicacao/  # programas que juntam coleta, parser e domínio e geram os dados do site
 src/main/resources/db/migration/   # Flyway
-src/test/resources/fixtures/       # HTML salvo das fontes, para teste
+src/test/resources/fixtures/       # HTML e JSON salvos das fontes, para teste
+coletas/                           # original de cada coleta e registro.csv: é o histórico
+site/                              # mapa estático publicado no GitHub Pages
+.github/workflows/                 # testes nos PRs; coleta diária e publicação
 docs/contexto.md                   # documento de contexto do projeto
 ```
 
@@ -90,9 +94,11 @@ docs/contexto.md                   # documento de contexto do projeto
 docker compose up -d             # sobe o PostgreSQL
 set -a; source .env; set +a   # exporta o .env para o flyway:migrate
 ./mvnw flyway:migrate            # aplica migrações
-scripts/ler-boletim.sh           # mostra os pontos do último HTML salvo (aceita um arquivo)
-scripts/coleta/testar.sh         # testa o coletor de Vitória, offline
-scripts/coleta/instalar.sh       # liga a coleta automática (timer do systemd)
+node --test site/regras.test.mjs # testa as regras da tela
+scripts/coletar.sh               # coleta Vitória, no máximo uma vez por dia (precisa de CONTATO_COLETA)
+scripts/gerar-site.sh            # gera site/dados.json com a última coleta boa
+scripts/ler-boletim.sh           # mostra os pontos da última coleta (aceita um arquivo)
+python3 -m http.server -d site   # abre o site em http://localhost:8000
 ```
 
 Mantenha esta seção atualizada quando criar comando novo.
@@ -124,6 +130,10 @@ Estamos raspando sites de prefeitura. Isso exige cuidado.
 - Se a fonte estiver fora do ar, **não apague nem invalide o último dado bom**. Registre a falha e siga.
 - Se o parser achar menos pontos do que o esperado para aquela cidade, trate como falha, não como "os pontos sumiram".
 
+### Como roda
+
+O GitHub Actions (`site.yml`) coleta todo dia às 18h17, guarda o original em `coletas/` e publica o site. O e-mail do robô fica no segredo `CONTATO_COLETA` do repositório. Se a coleta falhar, o site segue com o último boletim bom e a execução fica vermelha.
+
 ### Testes de parser
 
 Testes de parser leem **fixtures salvas em arquivo**, nunca a internet. Teste que depende de site de prefeitura no ar é teste que falha sozinho. Ao encontrar um layout novo, salve o HTML em `src/test/resources/fixtures/` com a data no nome e escreva o teste antes de ajustar o parser.
@@ -132,22 +142,22 @@ Testes de parser leem **fixtures salvas em arquivo**, nunca a internet. Teste qu
 
 ## 7. Fontes conhecidas
 
-### Vitória — verificada em 29/12/2026
+### Vitória — verificada em 30/12/2026
 
-- `vitoria.es.gov.br/balneabilidade.php`
-- HTML em texto puro, parseável com Jsoup.
-- 24 pontos, cada um com código (`01A`, `02`, `02A`...), situação, praia, bairro e descrição.
-- Link de mapa por ponto no formato `/mapa.php?tipo=3&geo=NNN&layer=6`. O `geo` é identificador estável: **use como chave externa do ponto**.
-- Validade no topo: "Resultados válidos até DD/MM/AAAA".
+- **Fonte usada:** camada 8 dos dados abertos da prefeitura, em JSON: `gis.vitoria.es.gov.br/arcgis/rest/services/Opendata/HubGeoweb/MapServer/8/query`.
+- Traz, por ponto: código (`nomeLocal`), `codGeo`, classificação, praia, bairro, descrição, coordenadas, **data da coleta** e validade.
+- 27 pontos: `01A` a `24`, incluindo `02A`, `11A` e `12A`.
+- O `codGeo` é identificador estável: **use como chave externa do ponto**.
 - Situações: `Próprio`, `Impróprio`, `Interditado`.
+- A página `vitoria.es.gov.br/balneabilidade.php` é a referência para o público, mas não informa a data da coleta. O `VitoriaParser` lê as coletas antigas, em HTML.
 - Laudos e série histórica em `sistemas.vitoria.es.gov.br/docOficial/?atalho=DocsSemmam`, ainda não explorado.
-- Divulgação semanal, às quintas.
+- Divulgação semanal.
 
 ### Vila Velha — a verificar
 
 - 17 pontos, entre Ponta da Fruta e o Morro do Moreno.
 - Coleta às segundas, divulgação às sextas.
-- O site não respondeu em 29/12/2026. Falta confirmar se o boletim é texto ou imagem.
+- Em 29/12/2026 o site respondeu 403 ao acesso automatizado. Não contornar. Falta confirmar se o boletim é texto ou imagem.
 - Se for imagem, **não tente OCR na versão 1**: registre a limitação e lance só com Vitória.
 
 ### Open-Meteo
@@ -177,7 +187,8 @@ Nunca sobrescreva uma medição. Boletim novo gera medições novas; o históric
 - **Vencido:** a data de hoje passou de `Boletim.validoAte`. Dado vencido nunca é apresentado como próprio.
 - **Sem dado:** falha de coleta, ponto ausente no boletim ou parser inseguro. Melhor `SEM_DADO` do que um chute.
 - **Risco de chuva:** se choveu acima do limiar nas últimas 24 ou 48 horas após a data de coleta, o ponto recebe um aviso. O aviso **acompanha** a classificação oficial, nunca a substitui.
-- O limiar de chuva é parâmetro de configuração, não número solto no código.
+- O limiar de chuva é parâmetro de configuração (`site/config.js`), não número solto no código.
+- **Exibição de vencido:** próprio vira `SEM_DADO`; impróprio e interditado continuam, marcados como vencidos. O navegador recalcula o vencimento, para a página não depender de nova publicação.
 
 ---
 

@@ -16,7 +16,7 @@
 	<properties>
 		<java.version>21</java.version>
 		<jsoup.version>1.24.1</jsoup.version>
-		<!-- Há outra classe com main (LerBoletim); esta é a da aplicação. -->
+		<!-- Há outras classes com main; esta é a da aplicação. -->
 		<start-class>io.github.andreluizcampos.balneabilidade.BalneabilidadeApplication</start-class>
 	</properties>
 	<dependencies>
@@ -25,6 +25,11 @@
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
 			<version>${jsoup.version}</version>
+		</dependency>
+		<!-- Lê e escreve JSON; já vinha junto com o Flyway, aqui fica explícito. -->
+		<dependency>
+			<groupId>tools.jackson.core</groupId>
+			<artifactId>jackson-databind</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
