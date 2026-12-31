@@ -7,6 +7,8 @@ const SITUACOES = {
   INTERDITADO: { simbolo: '⛔\uFE0E', nome: 'Interditado' },
   SEM_DADO: { simbolo: '?', nome: 'Sem dado atual' },
 };
+// Igual ao GerarSite.FORMATO. Aumente os dois quando a estrutura do dados.json mudar.
+const FORMATO = 2;
 const $ = (id) => document.getElementById(id);
 
 // Sempre textContent: nada que venha da fonte é interpretado como HTML.
@@ -169,7 +171,14 @@ async function carregarChuva() {
 try {
   const r = await fetch('dados.json', { cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  ({ cidades } = await r.json());
+  const dados = await r.json();
+  if (dados.formato !== FORMATO && !new URLSearchParams(location.search).has('atualizar')) {
+    // Página guardada pelo navegador com dados mais novos: busca a página atual, uma vez só.
+    location.replace(`?atualizar=${Date.now()}`);
+    await new Promise(() => {}); // espera a troca de página
+  }
+  if (dados.formato !== FORMATO) throw new Error(`formato ${dados.formato}, esperava ${FORMATO}`);
+  ({ cidades } = dados);
   deslocamentoDoRelogio = agoraConfiavel(Date.now(), r.headers.get('Date')).getTime() - Date.now();
   if (!cidades?.length || cidades.some((c) => !c.pontos?.length)) throw new Error('sem pontos');
   $('legenda').replaceChildren(...Object.keys(SITUACOES).map((s) => el('li', {}, marca(s, false), SITUACOES[s].nome)));
