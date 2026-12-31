@@ -7,7 +7,9 @@
   <meta name="description" content="Situação de banho das praias de Vitória, Vila Velha e Serra (ES) num mapa, com a data da coleta e aviso de boletim vencido.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
   <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="leaflet/MarkerCluster.css">
   <link rel="stylesheet" href="estilo.css">
+  <noscript><style>#carregando, #mapa { display: none; }</style></noscript>
 </head>
 <body>
   <header>
@@ -15,8 +17,33 @@
     <p>Praias de Vitória, Vila Velha e Serra (ES)</p>
   </header>
   <main>
-    <div id="avisos" aria-live="polite"><p class="aviso">Carregando o boletim…</p></div>
+    <p id="carregando" class="aviso">Carregando o boletim…</p>
+    <div id="avisos" aria-live="polite"></div>
+    <p id="resumo" role="status"></p>
+    <ul id="chuva" aria-label="Chuva recente por cidade"></ul>
     <div id="filtro" role="group" aria-label="Escolher cidade"></div>
+    <!-- Escondido até os dados chegarem: sem pontos não há o que filtrar. -->
+    <div id="controles" hidden>
+      <label>Buscar praia ou bairro
+        <input id="busca" type="search" autocomplete="off">
+      </label>
+      <label>Situação
+        <select id="situacao">
+          <option value="">Todas</option>
+          <option value="PROPRIO">Próprio</option>
+          <option value="IMPROPRIO">Impróprio</option>
+          <option value="INTERDITADO">Interditado</option>
+          <option value="SEM_DADO">Sem dado atual</option>
+        </select>
+      </label>
+      <label>Ordem
+        <select id="ordem">
+          <option value="numero">Por número</option>
+          <option value="alerta">Alertas primeiro</option>
+        </select>
+      </label>
+    </div>
+    <p id="contagem" role="status"></p>
     <ul id="legenda" aria-label="Legenda"></ul>
     <div id="mapa" role="region" aria-label="Mapa dos pontos"></div>
     <div id="cidades"></div>
@@ -32,6 +59,7 @@
     <p>Chuva: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), estimativa por modelo. <a href="https://github.com/andreluizcampos/Balneabilidade_GV">Código aberto no GitHub</a>.</p>
   </footer>
   <script src="leaflet/leaflet.js"></script>
+  <script src="leaflet/leaflet.markercluster.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -22,12 +22,36 @@ header p { margin: 0 0 .75rem; color: #4a5663; }
 .IMPROPRIO { background: var(--improprio); }
 .INTERDITADO { background: var(--interditado); }
 .SEM_DADO { background: var(--sem-dado); }
+/* Selo do card: cor de fundo vem da classe da situação (.PROPRIO etc.); aqui só a forma e o texto branco. */
+.selo { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .55rem; border-radius: .25rem; color: #fff; font-size: .9rem; font-weight: 700; }
+.selo.vencida { outline: 2px dashed #1b2430; outline-offset: 1px; }
 .marca.vencida { outline: 3px dashed #1b2430; outline-offset: 1px; }
 .boletim { font-size: .95rem; color: #333f4c; }
 #cidades .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-#cidades .lista button { width: 100%; height: 100%; display: flex; gap: .7rem; align-items: center; text-align: left; padding: .65rem; border: 1px solid #d3dce3; border-radius: .5rem; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+#cidades .lista button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; text-align: left; padding: .65rem; border: 1px solid #d3dce3; border-radius: .5rem; background: #fff; color: inherit; font: inherit; cursor: pointer; }
 #cidades .lista button:focus-visible, a:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
-#cidades .lista small { display: block; color: #4a5663; }
+#cidades .lista small { font-size: .85rem; color: #4a5663; }
 .popup { font-size: .95rem; line-height: 1.4; }
 .popup p { margin: .3rem 0 0; }
 footer { padding-top: 1rem; padding-bottom: 2rem; font-size: .9rem; color: #333f4c; }
+/* Grupo do mapa: uma faixa com um trecho por situação, centralizada na posição do grupo. */
+.grupo { position: absolute; transform: translate(-50%, -50%); display: flex; border: 2px solid #fff; border-radius: .3rem; box-shadow: 0 1px 4px #0007; }
+.grupo > span:not(.so-leitor) { padding: .3rem .4rem; color: #fff; font: 700 .85rem/1 system-ui, sans-serif; white-space: nowrap; }
+.grupo .vencida { outline: 2px dashed #1b2430; outline-offset: -2px; }
+/* Fora da vista, mas lido pelo leitor de tela. */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Chuva por cidade: uma linha cada, sempre visível; o risco ganha a mesma cor do aviso do topo. */
+#chuva { list-style: none; margin: 0 0 .75rem; padding: 0; font-size: .95rem; }
+#chuva li { padding: .2rem .5rem; border-left: 4px solid #9fb0bd; margin-bottom: .25rem; }
+#chuva li.risco { border-left-color: #8a5a00; background: #ffe9b8; color: #3d2c00; }
+/* Resumo do dia: a frase com a contagem de cada situação. */
+#resumo { margin: 0 0 .5rem; font-size: 1.15rem; font-weight: 700; }
+/* Situação, ordem e busca: rótulo em cima do campo; 1rem evita o zoom automático do iPhone ao tocar. */
+#controles { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .75rem; }
+#controles[hidden] { display: none; }
+#controles label { flex: 1 1 9rem; min-width: 0; font-size: .9rem; }
+#controles label:first-child { flex-basis: 100%; }
+#controles select, #controles input { display: block; width: 100%; min-height: 2.75rem; padding: .4rem .5rem; border: 1px solid #6b7c89; border-radius: .25rem; background: #fff; color: inherit; font: inherit; font-size: 1rem; }
+#controles :focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+#contagem { margin: .5rem 0 0; font-size: .95rem; }
+#contagem:empty { margin: 0; }

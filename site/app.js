@@ -1,5 +1,5 @@
 import { chuva } from './config.js';
-import { agoraConfiavel, chuvaAcumulada, dataBr, estaVencido, hojeEmVitoria, situacaoExibida } from './regras.js';
+import { agoraConfiavel, alcancaAColeta, chuvaAcumulada, contarSituacoes, dataBr, estadoDaChuva, estaVencido, filtrarEOrdenar, fraseDoResumo, hojeEmVitoria, situacaoExibida } from './regras.js';
 
 const SITUACOES = {
   PROPRIO: { simbolo: '✓', nome: 'Próprio para banho' },
@@ -28,11 +28,19 @@ const marca = (situacao, vencido) => el('span', {
 
 let cidades, deslocamentoDoRelogio = 0, mapa, camada, ultimoEstado;
 let escolhida = 'todas';
-const milimetros = {}; // id da cidade -> mm; null se a consulta falhou; ausente enquanto carrega
+const leituras = {}; // id da cidade -> { mm, desdeAColeta }; null se a consulta falhou; ausente enquanto carrega
 
 function nomeDaSituacao(situacao, vencido) {
   return SITUACOES[situacao].nome + (vencido && situacao !== 'SEM_DADO' ? ' (boletim vencido)' : '');
 }
+
+// Selo do card: o símbolo é decorativo (o leitor de tela pula) e o texto diz a situação por extenso.
+const selo = (situacao, vencido) => el('span', {
+  classe: `selo ${situacao}${vencido && situacao !== 'SEM_DADO' ? ' vencida' : ''}`,
+}, el('span', { texto: SITUACOES[situacao].simbolo, ariaHidden: 'true' }), nomeDaSituacao(situacao, vencido));
+
+// Título do ponto, igual no card e no balão do mapa.
+const tituloDoPonto = (p) => `${p.praia} · ponto ${p.codigo}`;
 
 const link = (url, texto) => el('a', { href: url, texto });
 
@@ -45,7 +53,6 @@ function textoDaValidade(c) {
 const visiveis = () => cidades.filter((c) => escolhida === 'todas' || c.id === escolhida);
 
 function avisosDaCidade(c, vencido) {
-  const mm = milimetros[c.id];
   const avisos = [];
   if (vencido) {
     avisos.push(el('p', { classe: 'aviso perigo' },
@@ -54,75 +61,139 @@ function avisosDaCidade(c, vencido) {
   }
   if (choveuForte(c)) {
     avisos.push(el('p', { classe: 'aviso atencao', texto:
-      `${c.nome}: choveu cerca de ${Math.round(mm)} mm nas últimas ${chuva.janelaHoras} horas. `
+      `${c.nome}: choveu cerca de ${Math.round(leituras[c.id].mm)} mm ${periodoDaChuva(c)}. `
       + 'A chuva leva esgoto e sujeira para o mar: a água pode estar pior do que o boletim diz.' }));
-  } else if (mm === null) {
-    avisos.push(el('p', { classe: 'aviso', texto:
-      `${c.nome}: não consegui consultar a chuva recente. Se choveu forte, evite o mar.` }));
   }
   return avisos;
 }
 
-const choveuForte = (c) => typeof milimetros[c.id] === 'number' && milimetros[c.id] >= chuva.limiarMm;
+const choveuForte = (c) => estadoDaChuva(leituras[c.id], chuva.limiarMm) === 'RISCO';
+
+const periodoDaChuva = (c) => leituras[c.id].desdeAColeta ? 'desde a coleta' : `nas últimas ${chuva.janelaHoras} horas`;
+
+// Uma linha de chuva por cidade, sempre presente. Fala só da chuva: não muda a situação de nenhum ponto.
+function linhaDaChuva(c) {
+  const mm = Math.round(leituras[c.id]?.mm);
+  const texto = {
+    CONSULTANDO: () => 'consultando a chuva recente…',
+    SEM_DADO: () => 'não consegui consultar a chuva recente. Se choveu forte, evite o mar.',
+    SEM_CHUVA_FORTE: () => `sem chuva forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
+    RISCO: () => `choveu forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
+  }[estadoDaChuva(leituras[c.id], chuva.limiarMm)]();
+  return el('li', { classe: choveuForte(c) ? 'risco' : '' }, el('strong', { texto: c.nome }), `: ${texto}`);
+}
+
+// Texto que só o leitor de tela lê (a classe esconde da vista sem tirar da página).
+const soLeitor = (texto) => el('span', { classe: 'so-leitor', texto });
+
+// Pontos colados viram um grupo que mostra quantos há de cada situação, com o alerta primeiro:
+// um grupo com ponto impróprio nunca aparece como se fosse todo próprio.
+function iconeDoGrupo(grupo) {
+  const opcoes = grupo.getAllChildMarkers().map((m) => m.options);
+  const total = Object.entries(contarSituacoes(opcoes.map((o) => o.situacao))).filter(([, n]) => n > 0);
+  return L.divIcon({
+    className: '', // sem o quadrado branco padrão do Leaflet
+    iconSize: [0, 0], // o tamanho vem do conteúdo; o CSS centraliza no ponto
+    html: el('span', { classe: 'grupo' },
+      soLeitor(`Grupo de ${opcoes.length} pontos: ${total.map(([s, n]) => `${n} ${SITUACOES[s].nome}`).join(', ')}. Ampliar.`),
+      ...total.map(([s, n]) => el('span', {
+        classe: `${s}${opcoes.some((o) => o.situacao === s && o.vencido) && s !== 'SEM_DADO' ? ' vencida' : ''}`,
+        texto: `${SITUACOES[s].simbolo} ${n}`, ariaHidden: 'true',
+      }))),
+  });
+}
 
 function criarMarcador(p, c, situacao, vencido) {
   if (!mapa || typeof p.latitude !== 'number' || typeof p.longitude !== 'number') return undefined;
   return L.marker([p.latitude, p.longitude], {
-    icon: L.divIcon({ className: '', html: marca(situacao, vencido), iconSize: [28, 28] }),
+    icon: L.divIcon({
+      className: '', iconSize: [28, 28],
+      html: el('span', {}, marca(situacao, vencido), soLeitor(`${tituloDoPonto(p)}, ${c.nome}: ${nomeDaSituacao(situacao, vencido)}`)),
+    }),
+    situacao, vencido, // guardados no marcador para o ícone do grupo contar
     // Onde os pontos se sobrepõem, o alerta fica por cima do verde.
     zIndexOffset: { INTERDITADO: 3000, IMPROPRIO: 3000, SEM_DADO: 1500 }[situacao] ?? 0,
-    alt: `${c.nome}, ponto ${p.codigo}, ${p.praia}: ${nomeDaSituacao(situacao, vencido)}`,
   }).bindPopup(el('div', { classe: 'popup' },
-    el('strong', { texto: nomeDaSituacao(situacao, vencido) }),
-    el('p', { texto: `${[p.praia, p.bairro, c.nome].filter(Boolean).join(', ')} (ponto ${p.codigo})` }),
+    el('strong', { texto: tituloDoPonto(p) }),
+    el('p', {}, selo(situacao, vencido)),
+    el('p', { texto: [p.bairro, c.nome].filter(Boolean).join(', ') }),
     ...(p.descricao ? [el('p', { texto: p.descricao })] : []),
     ...(choveuForte(c) ? [el('p', { texto: '⚠ Choveu nos últimos dias: a água pode estar pior.' })] : []),
     el('p', {}, `Água coletada em ${dataBr(c.coletadoEm)}. ${textoDaValidade(c)} Fonte: `,
-      link(c.fonte.url, c.fonte.nome), '.'))).addTo(camada);
+      link(c.fonte.url, c.fonte.nome), '.')), { maxWidth: 230 }); // cabe no mapa de um celular de 375 px
 }
 
-function itemDaLista(p, c, vencido) {
-  const situacao = situacaoExibida(p, vencido);
+// Lê os campos direto da página: se o navegador lembrar a escolha ao recarregar, tela e lista concordam.
+const opcoes = () => ({ busca: $('busca').value.trim(), situacao: $('situacao').value, ordem: $('ordem').value });
+
+// Pontos da cidade já com a situação exibida; o filtro usa a mesma situação que a pessoa vê.
+const itensDaCidade = (c, vencido) => filtrarEOrdenar(
+  c.pontos.map((p) => ({ p, situacao: situacaoExibida(p, vencido) })), opcoes());
+
+// marcadores: lista que recebe o marcador do ponto, para o mapa incluir todos de uma vez no fim.
+function itemDaLista({ p, situacao }, c, vencido, marcadores) {
   const marcador = criarMarcador(p, c, situacao, vencido);
+  if (marcador) marcadores.push(marcador);
   return el('li', {}, el('button', {
     type: 'button',
     onclick: () => {
       if (!marcador) return;
       $('mapa').scrollIntoView({ block: 'center' });
-      mapa.setView(marcador.getLatLng(), 16);
-      marcador.openPopup();
+      // Abre o grupo onde o ponto estiver escondido e só então mostra o balão.
+      camada.zoomToShowLayer(marcador, () => marcador.openPopup());
     },
-  }, marca(situacao, vencido), el('span', {},
-    el('strong', { texto: nomeDaSituacao(situacao, vencido) }),
-    el('small', { texto: `${[p.praia, p.bairro].filter(Boolean).join(', ')} · ponto ${p.codigo}` }),
-    ...(p.descricao ? [el('small', { texto: p.descricao })] : []))));
+  },
+  el('strong', { texto: tituloDoPonto(p) }),
+  selo(situacao, vencido),
+  // Vila Velha não informa bairro nem descrição: nesse caso a linha secundária não existe.
+  ...(p.bairro || p.descricao ? [el('small', { texto: [p.bairro, p.descricao].filter(Boolean).join(' · ') })] : [])));
+}
+
+// Troca o texto só se mudou: repetir o mesmo texto faria o leitor de tela anunciar de novo.
+function anunciar(id, texto) {
+  if ($(id).textContent !== texto) $(id).textContent = texto;
 }
 
 function mostrar() {
   const hoje = hojeEmVitoria(new Date(Date.now() + deslocamentoDoRelogio));
-  const estado = JSON.stringify([hoje, milimetros, escolhida]);
+  const estado = JSON.stringify([hoje, leituras, escolhida, opcoes()]);
   if (estado === ultimoEstado) return; // não fecha o balão aberto à toa
   ultimoEstado = estado;
 
   camada?.clearLayers();
-  const avisos = [];
-  const secoes = visiveis().map((c) => {
+  const avisos = [], marcadores = [];
+  let mostrados = 0;
+  const comResultado = [], semResultado = []; // quem tem resultado vem antes, para a busca não começar vazia
+  visiveis().forEach((c) => {
     const vencido = estaVencido(c.validoAte, hoje);
+    const itens = itensDaCidade(c, vencido);
+    mostrados += itens.length;
     avisos.push(...avisosDaCidade(c, vencido));
-    return el('section', {},
+    (itens.length ? comResultado : semResultado).push(el('section', {},
       el('h2', { texto: c.nome }),
       el('p', { classe: 'boletim' }, `Água coletada em ${dataBr(c.coletadoEm)}. ${textoDaValidade(c)} Fonte: `,
         link(c.fonte.url, c.fonte.nome), '.'),
-      el('ul', { classe: 'lista' }, ...c.pontos.map((p) => itemDaLista(p, c, vencido))));
+      // Fonte e datas da cidade ficam mesmo sem resultado.
+      itens.length
+        ? el('ul', { classe: 'lista' }, ...itens.map((i) => itemDaLista(i, c, vencido, marcadores)))
+        : el('p', { texto: 'Nenhum ponto com essa busca ou filtro.' })));
   });
-  $('avisos').replaceChildren(...avisos);
-  $('cidades').replaceChildren(...secoes);
+  camada?.addLayers(marcadores);
+  const total = visiveis().reduce((soma, c) => soma + c.pontos.length, 0);
+  anunciar('contagem', mostrados === total ? '' : `Mostrando ${mostrados} de ${total} pontos.`);
+  // Conta a situação exibida (já com o vencimento aplicado) de todos os pontos das cidades escolhidas.
+  anunciar('resumo', fraseDoResumo(contarSituacoes(visiveis()
+    .flatMap((c) => c.pontos.map((p) => situacaoExibida(p, estaVencido(c.validoAte, hoje)))))));
+  if ($('avisos').textContent !== avisos.map((a) => a.textContent).join('')) $('avisos').replaceChildren(...avisos);
+  $('chuva').replaceChildren(...visiveis().map(linhaDaChuva));
+  $('cidades').replaceChildren(...comResultado, ...semResultado);
 }
 
 function enquadrar() {
-  const posicoes = visiveis().flatMap((c) => c.pontos)
-    .filter((p) => typeof p.latitude === 'number').map((p) => [p.latitude, p.longitude]);
-  if (mapa && posicoes.length) mapa.fitBounds(posicoes, { padding: [24, 24] });
+  // Os limites vêm dos marcadores no mapa, que já respeitam cidade e filtros.
+  const limites = camada?.getBounds();
+  // maxZoom: um ponto só não vai ao zoom máximo. animate: o Leaflet ignora pedidos feitos durante outra animação.
+  if (limites?.isValid()) mapa.fitBounds(limites, { padding: [24, 24], maxZoom: 16, animate: false });
 }
 
 function criarFiltro() {
@@ -138,13 +209,22 @@ function criarFiltro() {
   })));
 }
 
+function ligarControles() {
+  for (const id of ['busca', 'situacao', 'ordem']) $(id).addEventListener('input', () => { mostrar(); enquadrar(); });
+  $('controles').hidden = false;
+}
+
 function criarMapa() {
   mapa = L.map('mapa').setView([-20.38, -40.31], 11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mapa);
-  camada = L.layerGroup().addTo(mapa);
-  enquadrar();
+  camada = L.markerClusterGroup({
+    maxClusterRadius: 65, // distância em pixels para juntar pontos: cerca de meia largura do ícone do grupo
+    iconCreateFunction: iconeDoGrupo, // desenho do grupo (o padrão mostraria só o total)
+    animate: false, // trocar o filtro no meio da animação deixava marcador solto no mapa
+    showCoverageOnHover: false, // não desenha a área do grupo ao passar o mouse
+  }).addTo(mapa);
 }
 
 async function carregarChuva() {
@@ -160,10 +240,12 @@ async function carregarChuva() {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const respostas = [await r.json()].flat(); // um local: objeto; vários: lista na mesma ordem
     cidades.forEach((c, i) => {
-      milimetros[c.id] = chuvaAcumulada(respostas[i]?.hourly?.time, respostas[i]?.hourly?.precipitation, c.coletadoEm);
+      const { time: horas, precipitation } = respostas[i]?.hourly ?? {};
+      const mm = chuvaAcumulada(horas, precipitation, c.coletadoEm);
+      leituras[c.id] = mm === null ? null : { mm, desdeAColeta: alcancaAColeta(horas, c.coletadoEm) };
     });
   } catch {
-    ids.forEach((id) => { milimetros[id] = null; });
+    ids.forEach((id) => { leituras[id] = null; });
   }
   mostrar();
 }
@@ -183,14 +265,19 @@ try {
   if (!cidades?.length || cidades.some((c) => !c.pontos?.length)) throw new Error('sem pontos');
   $('legenda').replaceChildren(...Object.keys(SITUACOES).map((s) => el('li', {}, marca(s, false), SITUACOES[s].nome)));
   criarFiltro();
+  ligarControles();
   try { criarMapa(); } catch (e) { mapa = undefined; console.error(e); } // a lista funciona sem o mapa
+  $('carregando').remove();
   mostrar();
+  enquadrar();
   carregarChuva();
   // Página esquecida aberta também precisa perceber que o boletim venceu.
   setInterval(mostrar, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) mostrar(); });
 } catch (e) {
   console.error(e);
+  $('carregando')?.remove();
+  $('controles').hidden = true;
   $('mapa').hidden = true;
   $('avisos').replaceChildren(el('p', { classe: 'aviso perigo' },
     'Não consegui carregar os dados. Não use esta página para decidir. Veja os boletins oficiais de ',

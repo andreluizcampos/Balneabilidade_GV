@@ -28,6 +28,45 @@ export function situacaoExibida(ponto, vencido) {
   return CONHECIDAS.includes(s) && !(vencido && s === 'PROPRIO') ? s : 'SEM_DADO';
 }
 
+/** Quantos pontos há em cada situação exibida: ['PROPRIO', 'PROPRIO', 'IMPROPRIO'] -> { PROPRIO: 2, IMPROPRIO: 1, ... }. */
+export function contarSituacoes(situacoes) {
+  const total = { INTERDITADO: 0, IMPROPRIO: 0, SEM_DADO: 0, PROPRIO: 0 };
+  for (const s of situacoes) total[s in total ? s : 'SEM_DADO']++;
+  return total;
+}
+
+/** Sem acento e em minúsculas, para "itapua" achar "Itapuã". */
+const simplificar = (texto) => String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+const GRAVIDADE = ['INTERDITADO', 'IMPROPRIO', 'SEM_DADO', 'PROPRIO'];
+
+/**
+ * Escolhe e ordena os pontos da lista e do mapa, sem alterar a lista recebida.
+ * itens: [{ p: ponto, situacao: a exibida }]; situacao: '' para todas;
+ * busca: palavras que precisam aparecer, todas, no nome da praia ou no bairro;
+ * ordem: 'alerta' põe interditado e impróprio na frente; qualquer outra mantém a ordem oficial.
+ */
+export function filtrarEOrdenar(itens, { busca = '', situacao = '', ordem = 'numero' } = {}) {
+  const palavras = simplificar(busca).split(/\s+/).filter(Boolean);
+  const escolhidos = itens.filter((i) => {
+    const alvo = simplificar(`${i.p.praia} ${i.p.bairro}`);
+    return (!situacao || i.situacao === situacao) && palavras.every((palavra) => alvo.includes(palavra));
+  });
+  if (ordem === 'alerta') escolhidos.sort((a, b) => GRAVIDADE.indexOf(a.situacao) - GRAVIDADE.indexOf(b.situacao));
+  return escolhidos;
+}
+
+/** Frase do topo a partir da contagem. "Sem dado" só aparece quando existe, e nunca é somado aos próprios. */
+export function fraseDoResumo(total) {
+  const parte = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  return `Hoje: ${[
+    parte(total.PROPRIO, 'ponto próprio', 'pontos próprios'),
+    parte(total.IMPROPRIO, 'impróprio', 'impróprios'),
+    parte(total.INTERDITADO, 'interditado', 'interditados'),
+    ...(total.SEM_DADO ? [`${total.SEM_DADO} sem dado atual`] : []),
+  ].join(', ')}.`;
+}
+
 /**
  * Soma a chuva das últimas horas, sem contar o que caiu antes do dia da coleta da água.
  * horas: ["2026-12-30T18:00", ...] em horário de Vitória; mm: mesma ordem.
@@ -42,6 +81,22 @@ export function chuvaAcumulada(horas, mm, coletadoEm) {
     total += mm[i];
   }
   return total;
+}
+
+/**
+ * Resume a chuva de uma cidade. leitura: undefined enquanto a consulta não voltou; null se falhou;
+ * senão { mm: chuva somada, desdeAColeta: a consulta alcança o dia da coleta? }.
+ * Só há 'SEM_CHUVA_FORTE' com medida de verdade: falha nunca vira notícia boa.
+ */
+export function estadoDaChuva(leitura, limiarMm) {
+  if (leitura === undefined) return 'CONSULTANDO';
+  if (typeof leitura?.mm !== 'number') return 'SEM_DADO';
+  return leitura.mm >= limiarMm ? 'RISCO' : 'SEM_CHUVA_FORTE';
+}
+
+/** A consulta começa antes (ou no início) do dia da coleta? Se não, só dá para falar da janela consultada. */
+export function alcancaAColeta(horas, coletadoEm) {
+  return DATA.test(coletadoEm ?? '') && horas?.[0] <= `${coletadoEm}T00:00`;
 }
 
 export function dataBr(iso) {
