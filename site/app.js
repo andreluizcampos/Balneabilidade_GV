@@ -89,8 +89,8 @@ function linhaDaChuva(c) {
   const texto = {
     CONSULTANDO: () => 'consultando a chuva recente…',
     SEM_DADO: () => 'não consegui consultar a chuva recente. Se choveu forte, evite o mar.',
-    SEM_CHUVA_FORTE: () => `sem chuva forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
-    RISCO: () => `choveu forte ${periodoDaChuva(c)} (cerca de ${mm} mm).`,
+    SEM_CHUVA_FORTE: () => `sem chuva forte ${periodoDaChuva(c)} (cerca de ${mm}\u00a0mm).`,
+    RISCO: () => `choveu forte ${periodoDaChuva(c)} (cerca de ${mm}\u00a0mm).`,
   }[estadoDaChuva(leituras[c.id], chuva.limiarMm)]();
   return el('li', { classe: choveuForte(c) ? 'risco' : '' }, el('strong', { texto: c.nome }),
     `: água coletada em ${dataBr(c.coletadoEm)}; ${texto}`); // a data fica junto da contagem de "hoje"
