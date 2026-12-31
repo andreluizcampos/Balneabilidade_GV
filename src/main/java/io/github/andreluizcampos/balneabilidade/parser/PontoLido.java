@@ -6,11 +6,11 @@ import java.util.Optional;
 /**
  * Um ponto como aparece no boletim.
  *
- * @param codigo     código oficial, ex.: "01A"
- * @param geo        identificador estável do ponto no mapa da prefeitura
+ * @param codigo     código oficial, ex.: "01A" em Vitória, "8" em Vila Velha
+ * @param geo        identificador numérico estável do ponto na fonte
  * @param situacao   classificação publicada
  * @param praia      nome da praia
- * @param bairro     bairro
+ * @param bairro     bairro; vazio se a fonte não trouxer
  * @param descricao  referência do local; vazia se a fonte não trouxer
  * @param coordenada posição, se a fonte informar uma posição plausível
  */

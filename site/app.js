@@ -7,7 +7,6 @@ const SITUACOES = {
   INTERDITADO: { simbolo: '⛔\uFE0E', nome: 'Interditado' },
   SEM_DADO: { simbolo: '?', nome: 'Sem dado atual' },
 };
-const BOLETIM_OFICIAL = 'https://www.vitoria.es.gov.br/balneabilidade.php';
 const $ = (id) => document.getElementById(id);
 
 // Sempre textContent: nada que venha da fonte é interpretado como HTML.
@@ -25,96 +24,144 @@ const marca = (situacao, vencido) => el('span', {
   texto: SITUACOES[situacao].simbolo, ariaHidden: 'true',
 });
 
-let dados, deslocamentoDoRelogio = 0, milimetros, mapa, camada, ultimoEstado;
+let cidades, deslocamentoDoRelogio = 0, mapa, camada, ultimoEstado;
+let escolhida = 'todas';
+const milimetros = {}; // id da cidade -> mm; null se a consulta falhou; ausente enquanto carrega
 
 function nomeDaSituacao(situacao, vencido) {
   return SITUACOES[situacao].nome + (vencido && situacao !== 'SEM_DADO' ? ' (boletim vencido)' : '');
 }
 
-function mostrar() {
-  const agora = new Date(Date.now() + deslocamentoDoRelogio);
-  const vencido = estaVencido(dados.validoAte, hojeEmVitoria(agora));
-  const choveu = typeof milimetros === 'number' && milimetros >= chuva.limiarMm;
-  const estado = JSON.stringify([vencido, milimetros]);
-  if (estado === ultimoEstado) return; // não fecha o balão aberto à toa
-  ultimoEstado = estado;
+const link = (url, texto) => el('a', { href: url, texto });
 
+function textoDaValidade(c) {
+  return c.validadeEstimada
+    ? `A prefeitura não informa a validade; este site considera o boletim até ${dataBr(c.validoAte)}.`
+    : `Boletim válido até ${dataBr(c.validoAte)}.`;
+}
+
+const visiveis = () => cidades.filter((c) => escolhida === 'todas' || c.id === escolhida);
+
+function avisosDaCidade(c, vencido) {
+  const mm = milimetros[c.id];
   const avisos = [];
   if (vencido) {
     avisos.push(el('p', { classe: 'aviso perigo' },
-      `Boletim vencido em ${dataBr(dados.validoAte)}. Nenhum ponto pode ser dado como próprio agora. `,
-      el('a', { href: BOLETIM_OFICIAL, texto: 'Veja o boletim oficial.' })));
+      `${c.nome}: boletim ${c.validadeEstimada ? 'antigo, com prazo encerrado' : 'vencido'} em ${dataBr(c.validoAte)}. `
+      + 'Nenhum ponto pode ser dado como próprio agora. ', link(c.fonte.url, 'Veja o boletim oficial.')));
   }
-  if (choveu) {
+  if (choveuForte(c)) {
     avisos.push(el('p', { classe: 'aviso atencao', texto:
-      `Choveu cerca de ${Math.round(milimetros)} mm nas últimas ${chuva.janelaHoras} horas. `
+      `${c.nome}: choveu cerca de ${Math.round(mm)} mm nas últimas ${chuva.janelaHoras} horas. `
       + 'A chuva leva esgoto e sujeira para o mar: a água pode estar pior do que o boletim diz.' }));
-  } else if (milimetros === null) {
-    avisos.push(el('p', { classe: 'aviso', texto: 'Não consegui consultar a chuva recente. Se choveu forte, evite o mar.' }));
+  } else if (mm === null) {
+    avisos.push(el('p', { classe: 'aviso', texto:
+      `${c.nome}: não consegui consultar a chuva recente. Se choveu forte, evite o mar.` }));
   }
-  $('avisos').replaceChildren(...avisos);
+  return avisos;
+}
 
-  $('boletim').replaceChildren(
-    `Água coletada em ${dataBr(dados.coletadoEm)}. Boletim válido até ${dataBr(dados.validoAte)}. Fonte: `,
-    el('a', { href: dados.fonte.url, texto: dados.fonte.nome }), '.');
+const choveuForte = (c) => typeof milimetros[c.id] === 'number' && milimetros[c.id] >= chuva.limiarMm;
 
-  $('legenda').replaceChildren(...Object.keys(SITUACOES).map((s) => el('li', {}, marca(s, false), SITUACOES[s].nome)));
+function criarMarcador(p, c, situacao, vencido) {
+  if (!mapa || typeof p.latitude !== 'number' || typeof p.longitude !== 'number') return undefined;
+  return L.marker([p.latitude, p.longitude], {
+    icon: L.divIcon({ className: '', html: marca(situacao, vencido), iconSize: [28, 28] }),
+    // Onde os pontos se sobrepõem, o alerta fica por cima do verde.
+    zIndexOffset: { INTERDITADO: 3000, IMPROPRIO: 3000, SEM_DADO: 1500 }[situacao] ?? 0,
+    alt: `${c.nome}, ponto ${p.codigo}, ${p.praia}: ${nomeDaSituacao(situacao, vencido)}`,
+  }).bindPopup(el('div', { classe: 'popup' },
+    el('strong', { texto: nomeDaSituacao(situacao, vencido) }),
+    el('p', { texto: `${[p.praia, p.bairro, c.nome].filter(Boolean).join(', ')} (ponto ${p.codigo})` }),
+    ...(p.descricao ? [el('p', { texto: p.descricao })] : []),
+    ...(choveuForte(c) ? [el('p', { texto: '⚠ Choveu nos últimos dias: a água pode estar pior.' })] : []),
+    el('p', {}, `Água coletada em ${dataBr(c.coletadoEm)}. ${textoDaValidade(c)} Fonte: `,
+      link(c.fonte.url, c.fonte.nome), '.'))).addTo(camada);
+}
+
+function itemDaLista(p, c, vencido) {
+  const situacao = situacaoExibida(p, vencido);
+  const marcador = criarMarcador(p, c, situacao, vencido);
+  return el('li', {}, el('button', {
+    type: 'button',
+    onclick: () => {
+      if (!marcador) return;
+      $('mapa').scrollIntoView({ block: 'center' });
+      mapa.setView(marcador.getLatLng(), 16);
+      marcador.openPopup();
+    },
+  }, marca(situacao, vencido), el('span', {},
+    el('strong', { texto: nomeDaSituacao(situacao, vencido) }),
+    el('small', { texto: `${[p.praia, p.bairro].filter(Boolean).join(', ')} · ponto ${p.codigo}` }),
+    ...(p.descricao ? [el('small', { texto: p.descricao })] : []))));
+}
+
+function mostrar() {
+  const hoje = hojeEmVitoria(new Date(Date.now() + deslocamentoDoRelogio));
+  const estado = JSON.stringify([hoje, milimetros, escolhida]);
+  if (estado === ultimoEstado) return; // não fecha o balão aberto à toa
+  ultimoEstado = estado;
 
   camada?.clearLayers();
-  $('lista').replaceChildren(...dados.pontos.map((p) => {
-    const situacao = situacaoExibida(p, vencido);
-    let marcador;
-    if (mapa && typeof p.latitude === 'number' && typeof p.longitude === 'number') {
-      marcador = L.marker([p.latitude, p.longitude], {
-        icon: L.divIcon({ className: '', html: marca(situacao, vencido), iconSize: [28, 28] }),
-        // Onde os pontos se sobrepõem, o alerta fica por cima do verde.
-        zIndexOffset: { INTERDITADO: 3000, IMPROPRIO: 3000, SEM_DADO: 1500 }[situacao] ?? 0,
-        alt: `Ponto ${p.codigo}, ${p.praia}: ${nomeDaSituacao(situacao, vencido)}`,
-      }).bindPopup(el('div', { classe: 'popup' },
-        el('strong', { texto: nomeDaSituacao(situacao, vencido) }),
-        el('p', { texto: `${p.praia}, ${p.bairro} (ponto ${p.codigo})` }),
-        el('p', { texto: p.descricao }),
-        ...(choveu ? [el('p', { texto: '⚠ Choveu nos últimos dias: a água pode estar pior.' })] : []),
-        el('p', {}, `Coleta: ${dataBr(dados.coletadoEm)}. Válido até ${dataBr(dados.validoAte)}. Fonte: `,
-          el('a', { href: dados.fonte.url, texto: dados.fonte.nome }), '.'))).addTo(camada);
-    }
-    return el('li', {}, el('button', {
-      type: 'button',
-      onclick: () => {
-        if (!marcador) return;
-        $('mapa').scrollIntoView({ block: 'center' });
-        mapa.setView(marcador.getLatLng(), 16);
-        marcador.openPopup();
-      },
-    }, marca(situacao, vencido), el('span', {},
-      el('strong', { texto: nomeDaSituacao(situacao, vencido) }),
-      el('small', { texto: `${p.praia}, ${p.bairro} · ${p.codigo}` }),
-      el('small', { texto: p.descricao }))));
-  }));
+  const avisos = [];
+  const secoes = visiveis().map((c) => {
+    const vencido = estaVencido(c.validoAte, hoje);
+    avisos.push(...avisosDaCidade(c, vencido));
+    return el('section', {},
+      el('h2', { texto: c.nome }),
+      el('p', { classe: 'boletim' }, `Água coletada em ${dataBr(c.coletadoEm)}. ${textoDaValidade(c)} Fonte: `,
+        link(c.fonte.url, c.fonte.nome), '.'),
+      el('ul', { classe: 'lista' }, ...c.pontos.map((p) => itemDaLista(p, c, vencido))));
+  });
+  $('avisos').replaceChildren(...avisos);
+  $('cidades').replaceChildren(...secoes);
+}
+
+function enquadrar() {
+  const posicoes = visiveis().flatMap((c) => c.pontos)
+    .filter((p) => typeof p.latitude === 'number').map((p) => [p.latitude, p.longitude]);
+  if (mapa && posicoes.length) mapa.fitBounds(posicoes, { padding: [24, 24] });
+}
+
+function criarFiltro() {
+  const opcoes = [['todas', 'Todas'], ...cidades.map((c) => [c.id, c.nome])];
+  $('filtro').replaceChildren(...opcoes.map(([id, nome]) => el('button', {
+    type: 'button', texto: nome, ariaPressed: String(id === escolhida),
+    onclick: (e) => {
+      escolhida = id;
+      for (const b of $('filtro').children) b.ariaPressed = String(b === e.currentTarget);
+      mostrar();
+      enquadrar();
+    },
+  })));
 }
 
 function criarMapa() {
-  const comPosicao = dados.pontos.filter((p) => typeof p.latitude === 'number');
-  mapa = L.map('mapa').fitBounds(comPosicao.map((p) => [p.latitude, p.longitude]), { padding: [24, 24] });
+  mapa = L.map('mapa').setView([-20.38, -40.31], 11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mapa);
   camada = L.layerGroup().addTo(mapa);
+  enquadrar();
 }
 
 async function carregarChuva() {
+  const ids = cidades.map((c) => c.id);
   try {
+    const locais = ids.map((id) => chuva.locais[id]);
     const url = new URL('https://api.open-meteo.com/v1/forecast');
     url.search = new URLSearchParams({
-      latitude: chuva.latitude, longitude: chuva.longitude, hourly: 'precipitation',
-      past_hours: chuva.janelaHoras, forecast_hours: 0, timezone: 'America/Sao_Paulo',
+      latitude: locais.map((l) => l.latitude).join(), longitude: locais.map((l) => l.longitude).join(),
+      hourly: 'precipitation', past_hours: chuva.janelaHoras, forecast_hours: 0, timezone: 'America/Sao_Paulo',
     });
     const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const { hourly } = await r.json();
-    milimetros = chuvaAcumulada(hourly?.time, hourly?.precipitation, dados.coletadoEm);
+    const respostas = [await r.json()].flat(); // um local: objeto; vários: lista na mesma ordem
+    cidades.forEach((c, i) => {
+      milimetros[c.id] = chuvaAcumulada(respostas[i]?.hourly?.time, respostas[i]?.hourly?.precipitation, c.coletadoEm);
+    });
   } catch {
-    milimetros = null;
+    ids.forEach((id) => { milimetros[id] = null; });
   }
   mostrar();
 }
@@ -122,9 +169,11 @@ async function carregarChuva() {
 try {
   const r = await fetch('dados.json', { cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  dados = await r.json();
+  ({ cidades } = await r.json());
   deslocamentoDoRelogio = agoraConfiavel(Date.now(), r.headers.get('Date')).getTime() - Date.now();
-  if (!dados.pontos?.length) throw new Error('sem pontos');
+  if (!cidades?.length || cidades.some((c) => !c.pontos?.length)) throw new Error('sem pontos');
+  $('legenda').replaceChildren(...Object.keys(SITUACOES).map((s) => el('li', {}, marca(s, false), SITUACOES[s].nome)));
+  criarFiltro();
   try { criarMapa(); } catch (e) { mapa = undefined; console.error(e); } // a lista funciona sem o mapa
   mostrar();
   carregarChuva();
@@ -133,7 +182,9 @@ try {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) mostrar(); });
 } catch (e) {
   console.error(e);
+  $('mapa').hidden = true;
   $('avisos').replaceChildren(el('p', { classe: 'aviso perigo' },
-    'Não consegui carregar os dados. Não use esta página para decidir. ',
-    el('a', { href: BOLETIM_OFICIAL, texto: 'Veja o boletim oficial.' })));
+    'Não consegui carregar os dados. Não use esta página para decidir. Veja os boletins oficiais de ',
+    link('https://www.vitoria.es.gov.br/balneabilidade.php', 'Vitória'), ' e ',
+    link('https://novo.vilavelha.es.gov.br/dashboards/balneabilidade.aspx', 'Vila Velha'), '.'));
 }

@@ -5,9 +5,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /** O que a página e a API de Vitória têm em comum. */
 final class PadraoVitoria {
@@ -40,17 +38,6 @@ final class PadraoVitoria {
     }
 
     static void conferir(List<PontoLido> pontos) {
-        if (pontos.size() < PONTOS_ESPERADOS) {
-            throw new LayoutInesperadoException(
-                    "esperava ao menos " + PONTOS_ESPERADOS + " pontos, achei " + pontos.size());
-        }
-        Set<String> codigos = new HashSet<>();
-        Set<Integer> geos = new HashSet<>();
-        for (PontoLido p : pontos) {
-            if (!codigos.add(p.codigo()) || !geos.add(p.geo())) {
-                throw new LayoutInesperadoException(
-                        "ponto repetido: " + p.codigo() + " (geo " + p.geo() + ")");
-            }
-        }
+        Conferencia.conferir(pontos, PONTOS_ESPERADOS);
     }
 }

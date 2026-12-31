@@ -25,7 +25,7 @@ class GerarSiteTest {
         guardar("2026-12-30", "json", "vitoria-api-2026-12-30.json", "ok");
         guardar("2026-12-31", "json", "vitoria-2026-12-29.html", "suspeito");
 
-        var dados = GerarSite.gerar(new ArquivoDeColetas(pasta));
+        var dados = GerarSite.gerar(Cidade.VITORIA, new ArquivoDeColetas(pasta));
 
         assertEquals("2026-12-28", dados.coletadoEm());
         assertEquals("2027-01-06", dados.validoAte());
@@ -36,7 +36,7 @@ class GerarSiteTest {
     void vencidoNuncaLevaProprio() throws Exception {
         guardar("2026-12-30", "json", "vitoria-api-2026-12-30.json", "ok");
 
-        var pontos = GerarSite.gerar(new ArquivoDeColetas(pasta)).pontos();
+        var pontos = GerarSite.gerar(Cidade.VITORIA, new ArquivoDeColetas(pasta)).pontos();
 
         assertEquals(20, pontos.stream().filter(p -> p.emDia() == Situacao.PROPRIO).count());
         assertTrue(pontos.stream().noneMatch(p -> p.vencido() == Situacao.PROPRIO));
@@ -46,12 +46,32 @@ class GerarSiteTest {
     @Test
     void semDataDaColetaFicaNulo() throws Exception {
         guardar("2026-12-29", "html", "vitoria-2026-12-29.html", "ok");
-        assertNull(GerarSite.gerar(new ArquivoDeColetas(pasta)).coletadoEm());
+        assertNull(GerarSite.gerar(Cidade.VITORIA, new ArquivoDeColetas(pasta)).coletadoEm());
+    }
+
+    @Test
+    void vilaVelhaLevaValidadeEstimada() throws Exception {
+        guardar("2026-12-30", "json", "vila-velha-2026-12-30.json", "ok");
+        var dados = GerarSite.gerar(Cidade.VILA_VELHA, new ArquivoDeColetas(pasta));
+        assertTrue(dados.validadeEstimada());
+        assertEquals("2027-01-01", dados.validoAte());
+        assertEquals(14, dados.pontos().stream().filter(p -> p.emDia() == Situacao.PROPRIO).count());
+        assertTrue(dados.pontos().stream().noneMatch(p -> p.vencido() == Situacao.PROPRIO));
+    }
+
+    /** O histórico guardado precisa continuar legível depois de mudanças no código. */
+    @Test
+    void asColetasDoRepositorioContinuamLegiveis() throws Exception {
+        for (Cidade c : Cidade.values()) {
+            for (Path p : new ArquivoDeColetas(Path.of("coletas", c.pasta)).coletasBoas()) {
+                assertTrue(c.ler(p.toString(), Files.readString(p)).pontos().size() >= 17, p.toString());
+            }
+        }
     }
 
     @Test
     void semColetaBoaFalha() {
-        assertThrows(IllegalStateException.class, () -> GerarSite.gerar(new ArquivoDeColetas(pasta)));
+        assertThrows(IllegalStateException.class, () -> GerarSite.gerar(Cidade.VITORIA, new ArquivoDeColetas(pasta)));
     }
 
     private void guardar(String dia, String extensao, String fixture, String situacao) throws Exception {
