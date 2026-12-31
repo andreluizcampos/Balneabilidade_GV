@@ -34,6 +34,14 @@ function nomeDaSituacao(situacao, vencido) {
   return SITUACOES[situacao].nome + (vencido && situacao !== 'SEM_DADO' ? ' (boletim vencido)' : '');
 }
 
+// Selo do card: o símbolo é decorativo (o leitor de tela pula) e o texto diz a situação por extenso.
+const selo = (situacao, vencido) => el('span', {
+  classe: `selo ${situacao}${vencido && situacao !== 'SEM_DADO' ? ' vencida' : ''}`,
+}, el('span', { texto: SITUACOES[situacao].simbolo, ariaHidden: 'true' }), nomeDaSituacao(situacao, vencido));
+
+// Título do ponto, igual no card e no balão do mapa.
+const tituloDoPonto = (p) => `${p.praia} · ponto ${p.codigo}`;
+
 const link = (url, texto) => el('a', { href: url, texto });
 
 function textoDaValidade(c) {
@@ -73,8 +81,9 @@ function criarMarcador(p, c, situacao, vencido) {
     zIndexOffset: { INTERDITADO: 3000, IMPROPRIO: 3000, SEM_DADO: 1500 }[situacao] ?? 0,
     alt: `${c.nome}, ponto ${p.codigo}, ${p.praia}: ${nomeDaSituacao(situacao, vencido)}`,
   }).bindPopup(el('div', { classe: 'popup' },
-    el('strong', { texto: nomeDaSituacao(situacao, vencido) }),
-    el('p', { texto: `${[p.praia, p.bairro, c.nome].filter(Boolean).join(', ')} (ponto ${p.codigo})` }),
+    el('strong', { texto: tituloDoPonto(p) }),
+    el('p', {}, selo(situacao, vencido)),
+    el('p', { texto: [p.bairro, c.nome].filter(Boolean).join(', ') }),
     ...(p.descricao ? [el('p', { texto: p.descricao })] : []),
     ...(choveuForte(c) ? [el('p', { texto: '⚠ Choveu nos últimos dias: a água pode estar pior.' })] : []),
     el('p', {}, `Água coletada em ${dataBr(c.coletadoEm)}. ${textoDaValidade(c)} Fonte: `,
@@ -92,10 +101,11 @@ function itemDaLista(p, c, vencido) {
       mapa.setView(marcador.getLatLng(), 16);
       marcador.openPopup();
     },
-  }, marca(situacao, vencido), el('span', {},
-    el('strong', { texto: nomeDaSituacao(situacao, vencido) }),
-    el('small', { texto: `${[p.praia, p.bairro].filter(Boolean).join(', ')} · ponto ${p.codigo}` }),
-    ...(p.descricao ? [el('small', { texto: p.descricao })] : []))));
+  },
+  el('strong', { texto: tituloDoPonto(p) }),
+  selo(situacao, vencido),
+  // Vila Velha não informa bairro nem descrição: nesse caso a linha secundária não existe.
+  ...(p.bairro || p.descricao ? [el('small', { texto: [p.bairro, p.descricao].filter(Boolean).join(' · ') })] : [])));
 }
 
 function mostrar() {
