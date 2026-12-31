@@ -53,13 +53,18 @@ footer p { max-width: 70ch; }
 #legenda li { display: flex; align-items: center; gap: .4rem; }
 #mapa { height: 50vh; min-height: 20rem; margin-top: 1rem; border: 2px solid var(--marinho); z-index: 0; }
 
-.marca { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 1rem/1 system-ui, sans-serif; }
+/* Bandeira: a borda esquerda é o mastro, que desce além do pano. */
+.bandeira { display: inline-block; flex: none; width: 2.25rem; height: 2.75rem; border-left: 4px solid var(--marinho); }
+.pano { display: grid; place-items: center; height: 1.65rem; color: #fff; }
+.simbolo { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 4; }
+.leaflet-marker-icon .bandeira { display: block; }
+.leaflet-marker-icon .pano { box-shadow: 0 0 0 2px #fff; } /* contorno branco para destacar do mapa */
 .PROPRIO { background: var(--proprio); }
 .IMPROPRIO { background: var(--improprio); }
 .INTERDITADO { background: var(--interditado); }
 .SEM_DADO { background: var(--sem-dado); }
-.selo { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .55rem; color: #fff; font-weight: 700; }
-.selo.vencida, .marca.vencida { outline: 2px dashed #14181f; outline-offset: 1px; }
+.selo { display: inline-flex; align-items: flex-start; gap: .5rem; font-weight: 700; }
+.pano.vencida { outline: 2px dashed #14181f; outline-offset: 2px; }
 
 .boletim { margin: 0 0 .75rem; max-width: 70ch; }
 #cidades .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
