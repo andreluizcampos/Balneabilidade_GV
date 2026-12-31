@@ -130,9 +130,10 @@ const opcoes = () => ({ busca: $('busca').value.trim(), situacao: $('situacao').
 const itensDaCidade = (c, vencido) => filtrarEOrdenar(
   c.pontos.map((p) => ({ p, situacao: situacaoExibida(p, vencido) })), opcoes());
 
-function itemDaLista({ p, situacao }, c, vencido) {
+// marcadores: lista que recebe o marcador do ponto, para o mapa incluir todos de uma vez no fim.
+function itemDaLista({ p, situacao }, c, vencido, marcadores) {
   const marcador = criarMarcador(p, c, situacao, vencido);
-  if (marcador) camada.addLayer(marcador);
+  if (marcador) marcadores.push(marcador);
   return el('li', {}, el('button', {
     type: 'button',
     onclick: () => {
@@ -160,7 +161,7 @@ function mostrar() {
   ultimoEstado = estado;
 
   camada?.clearLayers();
-  const avisos = [];
+  const avisos = [], marcadores = [];
   let mostrados = 0;
   const comResultado = [], semResultado = []; // quem tem resultado vem antes, para a busca não começar vazia
   visiveis().forEach((c) => {
@@ -174,9 +175,10 @@ function mostrar() {
         link(c.fonte.url, c.fonte.nome), '.'),
       // Fonte e datas da cidade ficam mesmo sem resultado.
       itens.length
-        ? el('ul', { classe: 'lista' }, ...itens.map((i) => itemDaLista(i, c, vencido)))
+        ? el('ul', { classe: 'lista' }, ...itens.map((i) => itemDaLista(i, c, vencido, marcadores)))
         : el('p', { texto: 'Nenhum ponto com essa busca ou filtro.' })));
   });
+  camada?.addLayers(marcadores);
   const total = visiveis().reduce((soma, c) => soma + c.pontos.length, 0);
   anunciar('contagem', mostrados === total ? '' : `Mostrando ${mostrados} de ${total} pontos.`);
   // Conta a situação exibida (já com o vencimento aplicado) de todos os pontos das cidades escolhidas.
@@ -219,6 +221,7 @@ function criarMapa() {
   camada = L.markerClusterGroup({
     maxClusterRadius: 65, // distância em pixels para juntar pontos: cerca de meia largura do ícone do grupo
     iconCreateFunction: iconeDoGrupo, // desenho do grupo (o padrão mostraria só o total)
+    animate: false, // trocar o filtro no meio da animação deixava marcador solto no mapa
     showCoverageOnHover: false, // não desenha a área do grupo ao passar o mouse
   }).addTo(mapa);
 }
