@@ -1,3 +1,4 @@
 dia,capturado_em_utc,situacao,valido_ate,pontos,arquivo
 2026-12-30,2026-12-31T01:16:32Z,ok,2027-01-08,29,2026-12-30.json
 2026-12-31,2027-01-01T01:57:12Z,falha-rede,,,
+2027-01-01,2027-01-02T02:01:43Z,falha-rede,,,
